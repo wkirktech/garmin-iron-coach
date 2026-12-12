@@ -369,3 +369,30 @@ function stepPaceTargetAndClock(logger as Logger) as Boolean {
     bad += expect(Steps.upper("b 15k").equals("B 15k"), "upper", logger);
     return bad == 0;
 }
+
+(:test)
+function vestBoostGrades(logger as Logger) as Boolean {
+    var bad = 0;
+    bad += expect(Steps.gradeWith(9500, 60).equals("-"), "no boost under 10k", logger);
+    bad += expect(Steps.gradeWith(10000, 19).equals("C"), "19 min no boost", logger);
+    bad += expect(Steps.gradeWith(10000, 20).equals("B"), "20 min +1", logger);
+    bad += expect(Steps.gradeWith(11000, 30).equals("A"), "30 min +2", logger);
+    bad += expect(Steps.gradeWith(10000, 45).equals("A+"), "45 min +3", logger);
+    bad += expect(Steps.gradeWith(15000, 45).equals("A+++"), "15k + 45 = A+++", logger);
+    bad += expect(Steps.gradeWith(25000, 45).equals("A+++"), "capped", logger);
+    // a saved vest walk lifts the grade on the next check, and the recap shows it
+    var st = {};
+    var c = ctxAt(800, 11000);
+    Steps.check(st, c);
+    c["min"] = 805;
+    c["steps"] = 11100;
+    c["vest"] = 32;
+    var lifted = Steps.check(st, c);
+    bad += expect(contains(lifted, "Grade A (11,100 steps + vest 32 min)"), "vest lift msg", logger);
+    c["min"] = 1262;
+    var recap = Steps.check(st, c);
+    bad += expect(contains(recap, "Day done: grade A (11,100 steps + vest 32 min)"), "vest recap", logger);
+    // under 10k the vest minutes wait: next-tier text already shows the boosted grade
+    bad += expect(Steps.nextText(8000, 100, 30).equals("A 10k in 20m"), "boosted next text", logger);
+    return bad == 0;
+}

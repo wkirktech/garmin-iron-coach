@@ -14,6 +14,7 @@ class WalkView extends WatchUi.View {
 
     private var _timer as Timer.Timer?;
     private var _lastDaily as Number = -1;
+    private var _lastGrade as Number = -1;
     private var _banner as String = "";
     private var _bannerAt as Number? = null;   // getTimer() when shown (compare by difference: it wraps)
 
@@ -37,13 +38,15 @@ class WalkView extends WatchUi.View {
         if (w.isRecording()) {
             w.walkTick();
             var daily = w.dailySteps();
-            if (_lastDaily >= 0 && Steps.crossedTier(_lastDaily, daily)) {
-                alert(Steps.gradeFor(daily) + " done!  " + nextText(daily, w.walkSpm()), true);
+            var gNow = Steps.gradeIdx(daily, w.vestMinutesNow());
+            if (_lastDaily >= 0 && gNow > _lastGrade) {
+                alert(Steps.gradeWith(daily, w.vestMinutesNow()) + " done!  " + nextText(daily, w.walkSpm()), true);
             } else if (_lastDaily >= 0 && Steps.crossedMilestone(_lastDaily, daily)) {
                 alert(Steps.fmtSteps(daily / Steps.EVERY * Steps.EVERY) + "  ·  "
                     + nextText(daily, w.walkSpm()), false);
             }
             _lastDaily = daily;
+            _lastGrade = gNow;
         }
         WatchUi.requestUpdate();
     }
@@ -68,13 +71,14 @@ class WalkView extends WatchUi.View {
         var i = Steps.nextTierIdx(daily);
         if (i < 0) { return "All tiers done"; }
         var tier = Steps.TIERS[i] as Number;
-        var label = Steps.GRADES[i] + " " + (tier / 1000) + "k";
+        var label = Steps.gradeWith(tier, workout().vestMinutesNow()) + " " + (tier / 1000) + "k";
         if (spm <= 0) { return label + ": calibrating"; }
         return label + " in " + Steps.fmtEta(Steps.etaSec(tier - daily, spm));
     }
 
     function markStart() as Void {
         _lastDaily = workout().dailySteps();
+        _lastGrade = Steps.gradeIdx(_lastDaily, workout().vestMinutesNow());
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -86,7 +90,7 @@ class WalkView extends WatchUi.View {
             + (rec ? "  ·  " + HomeView.clock(w.walkSec) : "");
         Ui.center(dc, 50, Graphics.FONT_XTINY, head, Ui.GREEN);
         Ui.center(dc, 115, Graphics.FONT_NUMBER_MEDIUM, Steps.fmtSteps(daily), Ui.WHITE);
-        var g = Steps.gradeFor(daily);
+        var g = Steps.gradeWith(daily, w.vestMinutesNow());
         Ui.center(dc, 170, Graphics.FONT_SMALL, g.equals("-") ? "Below C (10k)" : "Grade " + g, Ui.GREY);
 
         if (!rec) {

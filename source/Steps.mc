@@ -13,6 +13,9 @@ module Steps {
     const CALIB_STEPS = 100;      // a walk session's own pace takes over after this many steps
     const DEFAULT_SPM = 110;      // brisk walk, until a pace has been learned
     const VEST_LB = 40;
+    // Vest boost: once the day has 10k steps, vest-walk minutes raise the grade
+    // 20 min = +1 grade, 30 = +2, 45+ = +3 (max A+++). Below 10k there is no grade to raise.
+    const VEST_BOOST_MIN = [20, 30, 45];
 
     // ---- the day ----
     const DAY_START = 360;        // 6:00, minutes after midnight: pace line starts here
@@ -35,6 +38,30 @@ module Steps {
             if (steps >= (TIERS[i] as Number)) { g = GRADES[i] as String; }
         }
         return g;
+    }
+
+    function vestBoost(vestMin as Number) as Number {
+        var b = 0;
+        for (var i = 0; i < VEST_BOOST_MIN.size(); i++) {
+            if (vestMin >= (VEST_BOOST_MIN[i] as Number)) { b = i + 1; }
+        }
+        return b;
+    }
+
+    // Grade index with the vest boost: -1 below 10k, else step tier + boost, capped at A+++.
+    function gradeIdx(steps as Number, vestMin as Number) as Number {
+        var i = -1;
+        for (var t = 0; t < TIERS.size(); t++) {
+            if (steps >= (TIERS[t] as Number)) { i = t; }
+        }
+        if (i < 0) { return -1; }
+        var g = i + vestBoost(vestMin);
+        return g >= GRADES.size() ? GRADES.size() - 1 : g;
+    }
+
+    function gradeWith(steps as Number, vestMin as Number) as String {
+        var i = gradeIdx(steps, vestMin);
+        return i < 0 ? "-" : GRADES[i] as String;
     }
 
     // Index of the next tier not yet reached, or -1 when all are done.
@@ -81,12 +108,19 @@ module Steps {
         return h12 + ":" + (min % 60).format("%02d") + (h < 12 ? " AM" : " PM");
     }
 
-    // "B 15k in 48m", or "all tiers done"
-    function nextText(steps as Number, spm as Number) as String {
+    // "B 15k in 48m" (grade includes today's vest boost), or "all tiers done"
+    function nextText(steps as Number, spm as Number, vestMin as Number) as String {
         var i = nextTierIdx(steps);
-        if (i < 0) { return "all tiers done"; }
+        if (i < 0 || gradeIdx(steps, vestMin) == GRADES.size() - 1) { return "all tiers done"; }
         var t = TIERS[i] as Number;
-        return GRADES[i] + " " + (t / 1000) + "k in " + fmtEta(etaSec(t - steps, spm));
+        return gradeWith(t, vestMin) + " " + (t / 1000) + "k in " + fmtEta(etaSec(t - steps, spm));
+    }
+
+    // "grade A" or, with a vest boost, "grade A (11,200 steps + vest 32 min)"
+    function gradeText(steps as Number, vestMin as Number) as String {
+        var g = "grade " + gradeWith(steps, vestMin);
+        return gradeIdx(steps, vestMin) >= 0 && vestBoost(vestMin) > 0
+            ? g + " (" + fmtSteps(steps) + " steps + vest " + vestMin + " min)" : g;
     }
 
     // Steps you should have by `min` to reach the minimum (10k) by the cutoff, on a straight line.
@@ -100,9 +134,11 @@ module Steps {
     // st: saved state, changed in place. Keys:
     //   "d" day key, "s" steps at last check, "t" minute of last check, "w" walking at last check,
     //   "p" learned walking pace (kept across days), "nf" nudge bitmask fired today, "r" recap sent,
-    //   "wd" minute of the last walk-detected message, "q" unsent message, "qt" its minute.
+    //   "wd" minute of the last walk-detected message, "g" best grade index announced today,
+    //   "q" unsent message, "qt" its minute.
     // ctx: "day" day key, "min" minutes after midnight, "weekend" Boolean, "steps" today's steps,
     //   "session" true while a Walk session is recording (it does its own buzzes),
+    //   "vest" vest-walk minutes saved today (grade boost),
     //   "skip" true when nudges are off for today, "seed" saved session pace (0 = none).
     // Returns the message to send now, or null. Several events in one check are joined by newlines.
     function check(st as Dictionary, ctx as Dictionary) as String? {
@@ -111,6 +147,7 @@ module Steps {
         var steps = ctx["steps"] as Number;
         var session = ctx["session"] as Boolean;
         var skip = ctx["skip"] as Boolean;
+        var vest = ctx["vest"] instanceof Number ? ctx["vest"] as Number : 0;
 
         if (!(st["p"] instanceof Number) || (st["p"] as Number) <= 0) {
             var seed = ctx["seed"] as Number;
@@ -123,6 +160,7 @@ module Steps {
             st["r"] = false;
             st["w"] = false;
             st["wd"] = -999;
+            st["g"] = -1;
             st.remove("q");
             st.remove("qt");
         }
@@ -130,6 +168,7 @@ module Steps {
         if (!(st["nf"] instanceof Number)) { st["nf"] = 0; }
         if (!(st["wd"] instanceof Number)) { st["wd"] = -999; }
         if (!(st["r"] instanceof Boolean)) { st["r"] = false; }
+        if (!(st["g"] instanceof Number)) { st["g"] = gradeIdx(steps, vest); }
         var lines = [] as Array<String>;
 
         // retry a message the last check couldn't send
@@ -161,14 +200,20 @@ module Steps {
         if (pace <= 0) { pace = DEFAULT_SPM; }
         var awake = min >= DAY_START && min < QUIET_END;
 
+        var gi = gradeIdx(steps, vest);
+        var raised = gi > (st["g"] as Number);
+        st["g"] = gi > (st["g"] as Number) ? gi : st["g"];
         if (awake && prevSteps >= 0) {
-            if (crossedTier(prevSteps, steps)) {
-                lines.add(fmtSteps(steps) + "! Grade " + gradeFor(steps) + " done. " + upper(nextText(steps, pace)));
+            if (raised) {
+                // a new step tier, or a vest walk that lifted the grade
+                lines.add(vestBoost(vest) == 0
+                    ? fmtSteps(steps) + "! Grade " + gradeWith(steps, vest) + " done. " + upper(nextText(steps, pace, vest))
+                    : upper(gradeText(steps, vest)) + "! " + upper(nextText(steps, pace, vest)));
             } else if (!session && (walking || wasWalking) && crossedMilestone(prevSteps, steps)) {
-                lines.add(fmtSteps(steps / EVERY * EVERY) + " steps. " + upper(nextText(steps, pace)));
+                lines.add(fmtSteps(steps / EVERY * EVERY) + " steps. " + upper(nextText(steps, pace, vest)));
             } else if (!session && !skip && walking && !wasWalking
                     && min - (st["wd"] as Number) >= DETECT_GAP && min < CUTOFF) {
-                lines.add("Walk detected. " + fmtSteps(steps) + " today, " + nextText(steps, pace) + ".");
+                lines.add("Walk detected. " + fmtSteps(steps) + " today, " + nextText(steps, pace, vest) + ".");
                 st["wd"] = min;
             }
         }
@@ -192,10 +237,10 @@ module Steps {
         // end-of-day recap, once
         if (min >= CUTOFF && min < QUIET_END && st["r"] != true) {
             st["r"] = true;
-            var g = gradeFor(steps);
-            lines.add(g.equals("-")
+            lines.add(gradeIdx(steps, vest) < 0
                 ? "Day done: " + fmtSteps(steps) + " steps, " + fmtSteps((TIERS[0] as Number) - steps) + " short of C (10k)."
-                : "Day done: " + fmtSteps(steps) + " steps, grade " + g + ".");
+                : (vestBoost(vest) > 0 ? "Day done: " + gradeText(steps, vest) + "."
+                    : "Day done: " + fmtSteps(steps) + " steps, grade " + gradeWith(steps, vest) + "."));
         }
 
         if (lines.size() == 0) { return null; }

@@ -576,6 +576,7 @@ class Workout {
         if (mode == Program.MODE_WALK) {
             gpsOff();
             Application.Storage.deleteValue("walkRec");
+            if (walkVest && walkSec >= 60) { StepStore.addVest(walkSec / 60); }   // grade boost
             // keep this walk's pace for the next calibration / step glance
             var n = walkSteps.toNumber();
             if (n >= Steps.CALIB_STEPS && walkSec >= 60) {
@@ -670,6 +671,13 @@ class Workout {
 
     function walkPaused() as Boolean {
         return _session != null && !(_session as ActivityRecording.Session).isRecording();
+    }
+
+    // Vest minutes counted for today's grade, including the vest walk in progress.
+    function vestMinutesNow() as Number {
+        var m = StepStore.vestToday();
+        if (mode == Program.MODE_WALK && walkVest && isRecording()) { m += walkSec / 60; }
+        return m;
     }
 
     function walkSpm() as Number {

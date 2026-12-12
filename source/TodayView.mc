@@ -91,7 +91,7 @@ class TodayView extends WatchUi.View {
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, Program.YOGA_FLOW.size() + " poses · 20 min", Ui.WHITE);
         } else if (w.mode == Program.MODE_WALK) {
             var st = w.dailySteps();
-            var g = Steps.gradeFor(st);
+            var g = Steps.gradeWith(st, w.vestMinutesNow());
             Ui.center(dc, 52, Graphics.FONT_SMALL, w.walkVest ? "Vest " + Steps.VEST_LB + " lb" : "Steps today", Ui.GREY);
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, Steps.fmtSteps(st) + (g.equals("-") ? "" : "  ·  " + g), Ui.WHITE);
         } else if (w.mode == Program.MODE_HOME) {

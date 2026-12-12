@@ -85,6 +85,16 @@ module StepStore {
         return t > 0 && Time.now().value() - t < 4 * 3600;
     }
 
+    // Vest-walk minutes saved today (Workout.save adds each Vest Walk).
+    function vestToday() as Number {
+        return num("vestDay") == today() ? num("vestMin") : 0;
+    }
+
+    function addVest(min as Number) as Void {
+        Application.Storage.setValue("vestMin", vestToday() + min);
+        Application.Storage.setValue("vestDay", today());
+    }
+
     function skipToday() as Boolean {
         return num("skipDay") == today();
     }
@@ -99,6 +109,7 @@ module StepStore {
             "steps" => steps(),
             "session" => sessionActive(),
             "skip" => skipToday(),
+            "vest" => vestToday(),
             "seed" => num("walkSpm")
         };
     }
