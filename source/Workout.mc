@@ -563,7 +563,7 @@ class Workout {
             (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME ? 2 + homeIdx
                 : (mode == Program.MODE_WALK ? (walkVest ? 6 : 5) : mode));
             (_fWalk as FitContributor.Field).setData(walkSteps.toNumber());
-            (_fVest as FitContributor.Field).setData(mode == Program.MODE_WALK && walkVest ? Program.VEST_LB : 0);
+            (_fVest as FitContributor.Field).setData(mode == Program.MODE_WALK && walkVest ? Steps.VEST_LB : 0);
             s.stop();
             s.save();
             _session = null;
@@ -575,9 +575,10 @@ class Workout {
         if (yogaDone) { Application.Storage.setValue("yogaDone", count("yogaDone") + 1); }
         if (mode == Program.MODE_WALK) {
             gpsOff();
+            Application.Storage.deleteValue("walkRec");
             // keep this walk's pace for the next calibration / step glance
             var n = walkSteps.toNumber();
-            if (n >= Program.CALIB_STEPS && walkSec >= 60) {
+            if (n >= Steps.CALIB_STEPS && walkSec >= 60) {
                 Application.Storage.setValue(paceKey(), n * 60 / walkSec);
             }
         }
@@ -593,6 +594,7 @@ class Workout {
 
     function discard() as Void {
         gpsOff();
+        Application.Storage.deleteValue("walkRec");
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
             s.stop();
@@ -618,11 +620,11 @@ class Workout {
     function onPosition(info as Position.Info) as Void {}
 
     static function amSteps() as Number {
-        var s = ActivityMonitor.getInfo().steps;
-        return s == null ? 0 : s as Number;
+        return StepStore.steps();
     }
 
     function startWalk() as Void {
+        Application.Storage.setValue("walkRec", Time.now().value());   // background check stays quiet
         _amStart = amSteps();
         walkSteps = 0.0;
         walkSec = 0;
@@ -651,6 +653,15 @@ class Workout {
         return est > am ? est : am;
     }
 
+    // Nudges + walk-detected messages off for today (tier alerts and the recap still come).
+    function toggleSkipToday() as Void {
+        if (StepStore.skipToday()) {
+            Application.Storage.deleteValue("skipDay");
+        } else {
+            Application.Storage.setValue("skipDay", StepStore.today());
+        }
+    }
+
     function togglePause() as Void {
         if (_session == null) { return; }
         var s = _session as ActivityRecording.Session;
@@ -662,7 +673,7 @@ class Workout {
     }
 
     function walkSpm() as Number {
-        return Program.paceSpm(walkSteps.toNumber(), walkSec, savedSpm());
+        return Steps.paceSpm(walkSteps.toNumber(), walkSec, savedSpm());
     }
 
     // ---- helpers ----

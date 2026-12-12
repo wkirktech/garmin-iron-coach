@@ -215,62 +215,7 @@ module Program {
     const MODE_HOME = 2;
     const MODE_WALK = 3;
 
-    // ---- walking: daily step tiers, 1k milestones, time-to-tier from your own pace ----
-    const STEP_TIERS = [10000, 15000, 20000, 25000, 30000];
-    const TIER_GRADES = ["C", "B", "A", "A+", "A+++"];   // C = the daily minimum
-    const STEP_EVERY = 1000;      // buzz every 1,000 steps of the daily total
-    const CALIB_STEPS = 100;      // the walk's own pace takes over after this many steps
-    const DEFAULT_SPM = 110;      // brisk walk, used until a walk has been calibrated
-    const VEST_LB = 40;
-
-    // Best grade reached today, or "-" below the minimum.
-    function gradeFor(steps as Number) as String {
-        var g = "-";
-        for (var i = 0; i < STEP_TIERS.size(); i++) {
-            if (steps >= (STEP_TIERS[i] as Number)) { g = TIER_GRADES[i] as String; }
-        }
-        return g;
-    }
-
-    // Index of the next tier not yet reached, or -1 when all are done.
-    function nextTierIdx(steps as Number) as Number {
-        for (var i = 0; i < STEP_TIERS.size(); i++) {
-            if (steps < (STEP_TIERS[i] as Number)) { return i; }
-        }
-        return -1;
-    }
-
-    // True when the step count went past a multiple of STEP_EVERY (or a tier) since the last check.
-    function crossedMilestone(prev as Number, now as Number) as Boolean {
-        return now / STEP_EVERY > prev / STEP_EVERY;
-    }
-
-    function crossedTier(prev as Number, now as Number) as Boolean {
-        return nextTierIdx(prev) != nextTierIdx(now);
-    }
-
-    // Steps per minute to plan with: this walk once it has CALIB_STEPS, else the saved pace,
-    // else 0 (= still calibrating, no saved pace yet).
-    function paceSpm(walkSteps as Number, movingSec as Number, savedSpm as Number) as Number {
-        if (walkSteps >= CALIB_STEPS && movingSec > 0) { return walkSteps * 60 / movingSec; }
-        return savedSpm;
-    }
-
-    // Seconds of walking needed for `steps` more steps at `spm`.
-    function etaSec(steps as Number, spm as Number) as Number {
-        return spm > 0 ? (steps * 60 + spm - 1) / spm : 0;
-    }
-
-    // 900 -> "15m", 4800 -> "1:20"
-    function fmtEta(sec as Number) as String {
-        var m = (sec + 59) / 60;
-        return m < 60 ? m + "m" : (m / 60) + ":" + (m % 60).format("%02d");
-    }
-
-    // 12345 -> "12,345"
-    function fmtSteps(n as Number) as String {
-        return n < 1000 ? n.toString() : (n / 1000) + "," + (n % 1000).format("%03d");
-    }
+    // Walking logic (tiers, pace, background checks) lives in Steps.mc.
 
     // Suggested session by weekday, Sunday first (draft, set when the week is planned).
     const WEEK_PLAN = [MODE_YOGA, MODE_HOME, MODE_LIFT, MODE_LIFT, MODE_YOGA, MODE_HOME, MODE_LIFT];

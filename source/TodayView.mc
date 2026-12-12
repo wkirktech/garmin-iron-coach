@@ -16,14 +16,28 @@ class TodayView extends WatchUi.View {
     }
 
     // Lift days have 9 rows; yoga and home have 4: mode, session, knee night, save/exit.
+    // Walk has 6: mode, walk, nudges today, test alert, knee night, save/exit.
     function rows() as Number {
-        return workout().mode == Program.MODE_LIFT ? LIFT_ROWS : 4;
+        var m = workout().mode;
+        return m == Program.MODE_LIFT ? LIFT_ROWS : (m == Program.MODE_WALK ? 6 : 4);
     }
+
+    // Walk rows 2 and 3 sit between the session row and the knee row.
+    static function walkRow(i as Number) as Number {
+        if (workout().mode != Program.MODE_WALK || i < 2) { return i; }
+        if (i == 2) { return 10; }   // nudges toggle
+        if (i == 3) { return 11; }   // test alert
+        return i - 2;                // 4 -> knee (2), 5 -> exit (3)
+    }
+
+    var status as String = "";   // result of the last test alert
 
     function rowText(i as Number) as String {
         var w = workout();
         if (w.mode != Program.MODE_LIFT) {
-            switch (i) {
+            switch (walkRow(i)) {
+                case 10: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
+                case 11: return status.length() > 0 ? status : "Send test alert";
                 case 0: return "< " + w.modeName() + " >";
                 case 1: return w.mode == Program.MODE_YOGA ? "Yoga flow"
                     : (w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout");
@@ -49,7 +63,7 @@ class TodayView extends WatchUi.View {
     function rowCheck(i as Number) as Boolean? {
         var w = workout();
         if (w.mode != Program.MODE_LIFT) {
-            switch (i) {
+            switch (walkRow(i)) {
                 case 1: return w.mode == Program.MODE_YOGA ? w.yogaDone
                     : (w.mode == Program.MODE_WALK ? null : w.homeDone);
                 case 2: return w.kneeDone;
@@ -77,9 +91,9 @@ class TodayView extends WatchUi.View {
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, Program.YOGA_FLOW.size() + " poses · 20 min", Ui.WHITE);
         } else if (w.mode == Program.MODE_WALK) {
             var st = w.dailySteps();
-            var g = Program.gradeFor(st);
-            Ui.center(dc, 52, Graphics.FONT_SMALL, w.walkVest ? "Vest " + Program.VEST_LB + " lb" : "Steps today", Ui.GREY);
-            Ui.center(dc, 90, Graphics.FONT_MEDIUM, Program.fmtSteps(st) + (g.equals("-") ? "" : "  ·  " + g), Ui.WHITE);
+            var g = Steps.gradeFor(st);
+            Ui.center(dc, 52, Graphics.FONT_SMALL, w.walkVest ? "Vest " + Steps.VEST_LB + " lb" : "Steps today", Ui.GREY);
+            Ui.center(dc, 90, Graphics.FONT_MEDIUM, Steps.fmtSteps(st) + (g.equals("-") ? "" : "  ·  " + g), Ui.WHITE);
         } else if (w.mode == Program.MODE_HOME) {
             Ui.center(dc, 52, Graphics.FONT_SMALL, Program.HOME_SUBS[w.homeIdx] as String, Ui.GREY);
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, w.homeSteps.size() + " sets", Ui.WHITE);
@@ -137,7 +151,9 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
     function onSelect() as Boolean {
         var w = workout();
         if (w.mode != Program.MODE_LIFT) {
-            switch (_v.cursor) {
+            switch (TodayView.walkRow(_v.cursor)) {
+                case 10: w.toggleSkipToday(); break;
+                case 11: sendTest(); break;
                 case 0:
                     w.cycleMode();
                     if (w.mode == Program.MODE_LIFT) { _v.cursor = 0; }
@@ -194,6 +210,19 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
         }
         WatchUi.requestUpdate();
         return true;
+    }
+
+    // Sends a test message through the same path as the background check.
+    function sendTest() as Void {
+        if (!StepSender.configured()) { _v.status = "No webhook in build"; return; }
+        _v.status = "Sending...";
+        StepSender.send("Iron Coach test: " + Steps.fmtSteps(StepStore.steps()) + " steps today. Step alerts work.",
+            method(:onTestSent));
+    }
+
+    function onTestSent(code as Number, data as Dictionary or String or Null) as Void {
+        _v.status = (code == 200 || code == 204) ? "Test sent" : "Failed (" + code + ")";
+        WatchUi.requestUpdate();
     }
 
     function onBack() as Boolean {

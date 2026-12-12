@@ -243,20 +243,129 @@ function homeItemsAreWellFormed(logger as Logger) as Boolean {
 
 (:test)
 function walkTiersAndEta(logger as Logger) as Boolean {
-    var grades = Program.gradeFor(9999).equals("-") && Program.gradeFor(10000).equals("C")
-        && Program.gradeFor(19999).equals("B") && Program.gradeFor(31000).equals("A+++");
-    var tiers = Program.nextTierIdx(0) == 0 && Program.nextTierIdx(15000) == 2 && Program.nextTierIdx(30000) == -1;
-    var ms = Program.crossedMilestone(1999, 2001) && !Program.crossedMilestone(2001, 2999)
-        && Program.crossedTier(9990, 10010) && !Program.crossedTier(10010, 11000);
+    var grades = Steps.gradeFor(9999).equals("-") && Steps.gradeFor(10000).equals("C")
+        && Steps.gradeFor(19999).equals("B") && Steps.gradeFor(31000).equals("A+++");
+    var tiers = Steps.nextTierIdx(0) == 0 && Steps.nextTierIdx(15000) == 2 && Steps.nextTierIdx(30000) == -1;
+    var ms = Steps.crossedMilestone(1999, 2001) && !Steps.crossedMilestone(2001, 2999)
+        && Steps.crossedTier(9990, 10010) && !Steps.crossedTier(10010, 11000);
     // calibrating with no saved pace = 0; saved pace until 100 steps; then this walk's pace
-    var pace = Program.paceSpm(60, 30, 0) == 0 && Program.paceSpm(60, 30, 105) == 105
-        && Program.paceSpm(240, 120, 105) == 120;
-    var eta = Program.etaSec(1000, 120) == 500 && Program.etaSec(10, 0) == 0
-        && Program.fmtEta(900).equals("15m") && Program.fmtEta(4800).equals("1:20")
-        && Program.fmtEta(3600).equals("1:00");
-    var fmt = Program.fmtSteps(999).equals("999") && Program.fmtSteps(12045).equals("12,045");
+    var pace = Steps.paceSpm(60, 30, 0) == 0 && Steps.paceSpm(60, 30, 105) == 105
+        && Steps.paceSpm(240, 120, 105) == 120;
+    var eta = Steps.etaSec(1000, 120) == 500 && Steps.etaSec(10, 0) == 0
+        && Steps.fmtEta(900).equals("15m") && Steps.fmtEta(4800).equals("1:20")
+        && Steps.fmtEta(3600).equals("1:00");
+    var fmt = Steps.fmtSteps(999).equals("999") && Steps.fmtSteps(12045).equals("12,045");
     if (!(grades && tiers && ms && pace && eta && fmt)) {
         logger.debug("g " + grades + " t " + tiers + " m " + ms + " p " + pace + " e " + eta + " f " + fmt);
     }
     return grades && tiers && ms && pace && eta && fmt;
+}
+
+// ---- all-day step check (Steps.check) ----
+// Checks are collected one by one (a long && chain over nullable strings makes the type checker blow up).
+
+function ctxAt(min as Number, steps as Number) as Dictionary {
+    return { "day" => 1, "min" => min, "weekend" => false, "steps" => steps,
+             "session" => false, "skip" => false, "seed" => 0 };
+}
+
+function contains(msg as String?, part as String) as Boolean {
+    if (msg == null) { return false; }
+    return (msg as String).find(part) != null;
+}
+
+function isNone(msg as String?) as Boolean {
+    return msg == null;
+}
+
+function expect(ok as Boolean, what as String, logger as Logger) as Number {
+    if (!ok) { logger.debug("FAILED: " + what); return 1; }
+    return 0;
+}
+
+(:test)
+function stepCheckWalkAndMilestones(logger as Logger) as Boolean {
+    var st = {};
+    var bad = 0;
+    bad += expect(isNone(Steps.check(st, ctxAt(600, 3000))), "baseline silent", logger);
+    var start = Steps.check(st, ctxAt(605, 3550));          // 110 spm -> walk detected
+    bad += expect(contains(start, "Walk detected"), "walk detected", logger);
+    bad += expect(st["p"] == 110, "pace learned", logger);
+    var k1 = Steps.check(st, ctxAt(610, 4100));             // crosses 4,000 while walking
+    bad += expect(contains(k1, "4,000 steps"), "1k while walking", logger);
+    bad += expect(contains(k1, "C 10k in"), "eta in 1k msg", logger);
+    bad += expect(isNone(Steps.check(st, ctxAt(615, 4600))), "no repeat", logger);
+    bad += expect(isNone(Steps.check(st, ctxAt(620, 4650))), "stopped silent", logger);
+    var lazy = Steps.check(st, ctxAt(625, 5010));           // 5k just after the walk ended: still told
+    bad += expect(contains(lazy, "5,000"), "1k right after walk", logger);
+    bad += expect(isNone(Steps.check(st, ctxAt(640, 5050))), "idle silent", logger);
+    var idleK = Steps.check(st, ctxAt(700, 6010));          // 6k reached slowly: not told
+    bad += expect(!contains(idleK, "6,000"), "idle 1k silent", logger);
+    return bad == 0;
+}
+
+(:test)
+function stepCheckTiersNudgesRecap(logger as Logger) as Boolean {
+    var bad = 0;
+    var st = {};
+    Steps.check(st, ctxAt(680, 2000));
+    var behind = Steps.check(st, ctxAt(692, 2050));         // 11:32; pace target at 11:30 = 3,666
+    bad += expect(contains(behind, "11:30 AM"), "nudge time", logger);
+    bad += expect(contains(behind, "behind pace"), "nudge text", logger);
+    bad += expect(isNone(Steps.check(st, ctxAt(697, 2060))), "nudge once", logger);
+    var st2 = {};
+    Steps.check(st2, ctxAt(835, 9000));
+    bad += expect(isNone(Steps.check(st2, ctxAt(841, 9100))), "ahead at 2 PM silent", logger);
+    var tier = Steps.check(st2, ctxAt(846, 10050));
+    bad += expect(contains(tier, "Grade C done"), "tier", logger);
+    bad += expect(contains(tier, "B 15k in"), "next tier eta", logger);
+    var recap = Steps.check(st2, ctxAt(1262, 12300));       // 21:02, 12,300 = grade C
+    bad += expect(contains(recap, "grade C"), "recap", logger);
+    bad += expect(isNone(Steps.check(st2, ctxAt(1267, 12400))), "recap once", logger);
+    bad += expect(isNone(Steps.check(st2, ctxAt(1390, 15100))), "quiet after 23:00", logger);
+    return bad == 0;
+}
+
+(:test)
+function stepCheckSessionSkipRetryNewDay(logger as Logger) as Boolean {
+    var bad = 0;
+    var st = {};
+    var c = ctxAt(600, 3000);
+    Steps.check(st, c);
+    c["session"] = true;                                    // a Walk session buzzes on its own
+    c["min"] = 605;
+    c["steps"] = 3600;
+    bad += expect(isNone(Steps.check(st, c)), "session silent", logger);
+    var st2 = {};
+    var s = ctxAt(680, 1000);
+    s["skip"] = true;
+    Steps.check(st2, s);
+    s["min"] = 692;
+    s["steps"] = 1600;
+    bad += expect(isNone(Steps.check(st2, s)), "skip today silent", logger);
+    var st3 = { "d" => 1, "s" => 5000, "t" => 700, "q" => "old msg", "qt" => 700 };
+    bad += expect(contains(Steps.check(st3, ctxAt(705, 5010)), "old msg"), "retry pending", logger);
+    var st4 = { "d" => 1, "s" => 5000, "t" => 700, "q" => "old msg", "qt" => 650 };
+    bad += expect(isNone(Steps.check(st4, ctxAt(705, 5010))), "drop stale pending", logger);
+    var st5 = { "d" => 1, "s" => 14000, "t" => 1400, "p" => 104, "nf" => 31, "r" => true };
+    var c5 = ctxAt(400, 300);
+    c5["day"] = 2;
+    bad += expect(isNone(Steps.check(st5, c5)), "new day silent", logger);
+    bad += expect(st5["p"] == 104, "pace kept", logger);
+    bad += expect(st5["nf"] == 0, "nudges reset", logger);
+    bad += expect(st5["r"] == false, "recap reset", logger);
+    return bad == 0;
+}
+
+(:test)
+function stepPaceTargetAndClock(logger as Logger) as Boolean {
+    var bad = 0;
+    bad += expect(Steps.paceTarget(360) == 0, "target 6:00", logger);
+    bad += expect(Steps.paceTarget(810) == 5000, "target 13:30", logger);
+    bad += expect(Steps.paceTarget(1300) == 10000, "target late", logger);
+    bad += expect(Steps.fmtClock(840).equals("2:00 PM"), "2 PM", logger);
+    bad += expect(Steps.fmtClock(690).equals("11:30 AM"), "11:30", logger);
+    bad += expect(Steps.fmtClock(720).equals("12:00 PM"), "noon", logger);
+    bad += expect(Steps.upper("b 15k").equals("B 15k"), "upper", logger);
+    return bad == 0;
 }

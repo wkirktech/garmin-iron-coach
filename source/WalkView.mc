@@ -37,10 +37,10 @@ class WalkView extends WatchUi.View {
         if (w.isRecording()) {
             w.walkTick();
             var daily = w.dailySteps();
-            if (_lastDaily >= 0 && Program.crossedTier(_lastDaily, daily)) {
-                alert(Program.gradeFor(daily) + " done!  " + nextText(daily, w.walkSpm()), true);
-            } else if (_lastDaily >= 0 && Program.crossedMilestone(_lastDaily, daily)) {
-                alert(Program.fmtSteps(daily / Program.STEP_EVERY * Program.STEP_EVERY) + "  ·  "
+            if (_lastDaily >= 0 && Steps.crossedTier(_lastDaily, daily)) {
+                alert(Steps.gradeFor(daily) + " done!  " + nextText(daily, w.walkSpm()), true);
+            } else if (_lastDaily >= 0 && Steps.crossedMilestone(_lastDaily, daily)) {
+                alert(Steps.fmtSteps(daily / Steps.EVERY * Steps.EVERY) + "  ·  "
                     + nextText(daily, w.walkSpm()), false);
             }
             _lastDaily = daily;
@@ -65,12 +65,12 @@ class WalkView extends WatchUi.View {
 
     // "B 15k in 48m", "Calibrating 40/100", or "All tiers done"
     static function nextText(daily as Number, spm as Number) as String {
-        var i = Program.nextTierIdx(daily);
+        var i = Steps.nextTierIdx(daily);
         if (i < 0) { return "All tiers done"; }
-        var tier = Program.STEP_TIERS[i] as Number;
-        var label = Program.TIER_GRADES[i] + " " + (tier / 1000) + "k";
+        var tier = Steps.TIERS[i] as Number;
+        var label = Steps.GRADES[i] + " " + (tier / 1000) + "k";
         if (spm <= 0) { return label + ": calibrating"; }
-        return label + " in " + Program.fmtEta(Program.etaSec(tier - daily, spm));
+        return label + " in " + Steps.fmtEta(Steps.etaSec(tier - daily, spm));
     }
 
     function markStart() as Void {
@@ -82,11 +82,11 @@ class WalkView extends WatchUi.View {
         Ui.clear(dc);
         var daily = w.dailySteps();
         var rec = w.isRecording();
-        var head = (w.walkVest ? "VEST WALK " + Program.VEST_LB + " LB" : "WALK")
+        var head = (w.walkVest ? "VEST WALK " + Steps.VEST_LB + " LB" : "WALK")
             + (rec ? "  ·  " + HomeView.clock(w.walkSec) : "");
         Ui.center(dc, 50, Graphics.FONT_XTINY, head, Ui.GREEN);
-        Ui.center(dc, 115, Graphics.FONT_NUMBER_MEDIUM, Program.fmtSteps(daily), Ui.WHITE);
-        var g = Program.gradeFor(daily);
+        Ui.center(dc, 115, Graphics.FONT_NUMBER_MEDIUM, Steps.fmtSteps(daily), Ui.WHITE);
+        var g = Steps.gradeFor(daily);
         Ui.center(dc, 170, Graphics.FONT_SMALL, g.equals("-") ? "Below C (10k)" : "Grade " + g, Ui.GREY);
 
         if (!rec) {
@@ -95,24 +95,24 @@ class WalkView extends WatchUi.View {
             Ui.center(dc, 225, Graphics.FONT_XTINY, gps, Ui.GREY);
             Ui.center(dc, 265, Graphics.FONT_SMALL, "START to walk", Ui.ORANGE);
             var spm = w.savedSpm();
-            Ui.center(dc, 305, Graphics.FONT_XTINY, nextText(daily, spm > 0 ? spm : Program.DEFAULT_SPM), Ui.GREY);
+            Ui.center(dc, 305, Graphics.FONT_XTINY, nextText(daily, spm > 0 ? spm : Steps.DEFAULT_SPM), Ui.GREY);
             return;
         }
 
         var steps = w.walkSteps.toNumber();
         var spm = w.walkSpm();
-        var walkLine = "Walk " + Program.fmtSteps(steps)
-            + (steps >= Program.CALIB_STEPS ? "  ·  " + spm + "/min" : "  ·  calib " + steps + "/" + Program.CALIB_STEPS);
+        var walkLine = "Walk " + Steps.fmtSteps(steps)
+            + (steps >= Steps.CALIB_STEPS ? "  ·  " + spm + "/min" : "  ·  calib " + steps + "/" + Steps.CALIB_STEPS);
         Ui.center(dc, 215, Graphics.FONT_XTINY, walkLine, Ui.GREY);
         if (_bannerAt != null && System.getTimer() - (_bannerAt as Number) < 8000) {
             Ui.center(dc, 265, Graphics.FONT_SMALL, _banner, Ui.ORANGE);
         } else {
             Ui.center(dc, 265, Graphics.FONT_SMALL, nextText(daily, spm), Ui.WHITE);
-            var i = Program.nextTierIdx(daily);
-            if (i >= 0 && i + 1 < Program.STEP_TIERS.size() && spm > 0) {
-                var t2 = Program.STEP_TIERS[i + 1] as Number;
-                Ui.center(dc, 305, Graphics.FONT_XTINY, Program.TIER_GRADES[i + 1] + " " + (t2 / 1000) + "k in "
-                    + Program.fmtEta(Program.etaSec(t2 - daily, spm)), Ui.GREY);
+            var i = Steps.nextTierIdx(daily);
+            if (i >= 0 && i + 1 < Steps.TIERS.size() && spm > 0) {
+                var t2 = Steps.TIERS[i + 1] as Number;
+                Ui.center(dc, 305, Graphics.FONT_XTINY, Steps.GRADES[i + 1] + " " + (t2 / 1000) + "k in "
+                    + Steps.fmtEta(Steps.etaSec(t2 - daily, spm)), Ui.GREY);
             }
         }
         if (w.walkPaused()) { Ui.center(dc, 340, Graphics.FONT_XTINY, "PAUSED  ·  START to resume", Ui.ORANGE); }
