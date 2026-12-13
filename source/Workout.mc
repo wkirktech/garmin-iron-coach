@@ -167,7 +167,7 @@ class Workout {
 
     // Row 0 on Today: D1 > D2 > D3 > D4 > Yoga > Home A > Home B > D1.
     // Locked once recording starts outside a lift day (one sport per activity).
-    // Today row 0 (user 12-12): D1 > D2 > D3 > D4 > Home A Vest > Home B > Home A BW > Walk > Vest Walk > D1.
+    // Today row 0 (user 12-12): D1 > D2 > D3 > D4 > Home A Vest > Home B > Home A BW > Home B2 > Walk > Vest Walk > D1.
     // Run Drills, Maintenance and Yoga are add-on rows on every screen, not modes.
     function cycleMode() as Void {
         if (mode == Program.MODE_LIFT) {
@@ -179,6 +179,8 @@ class Workout {
             return;
         } else if (mode == Program.MODE_HOME && homeIdx < Program.BANDS_A - 1) {
             setHome(homeIdx + 1);
+        } else if (mode == Program.MODE_HOME && homeIdx == Program.BANDS_A - 1) {
+            setHome(Program.HOME_B2);
         } else if (mode == Program.MODE_HOME) {
             mode = Program.MODE_WALK;
             walkVest = false;
@@ -621,7 +623,7 @@ class Workout {
             (_fWeek as FitContributor.Field).setData(week);
             (_fFlags as FitContributor.Field).setData(flags());
             (_fHome as FitContributor.Field).setData(home ? 1 : 0);
-            // session_mode: 0 lift, 1 yoga, 2-4 home, 5 walk, 6 vest walk, 7-9 bands A / bands B / run drills
+            // session_mode: 0 lift, 1 yoga, 2-4 home, 5 walk, 6 vest walk, 7-9 bands A / bands B / run drills, 10 home B2
             (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME
                 ? (homeIdx < Program.BANDS_A ? 2 + homeIdx : 4 + homeIdx)
                 : (mode == Program.MODE_WALK ? (walkVest ? 6 : 5) : mode));

@@ -177,23 +177,23 @@ function homeLaddersAndRotation(logger as Logger) as Boolean {
     var bw = Program.HOME[2] as Array;     // 8-7-6-5-4 paired, negatives, HLR 3, plank 2 + 1
     var b = Program.homeSteps(bw, countsFor(bw, [8, 8, 8, 0, 8, 60, 0, 15]));
     var legs = Program.HOME[1] as Array;
-    var l = Program.homeSteps(legs, countsFor(legs, [10, 6, 8, 60, 0, 15]));
+    var l = Program.homeSteps(legs, countsFor(legs, [10, 6, 8, 60, 0, 10, 10]));
     var pull = vest[0] as Array;
     var pullBw = bw[0] as Array;
     // circuits: vest R1 = pull, dip, knee raise, plank; R3 ends with the plank burnout; negatives last
-    // BW: 5 rounds, plank burnout in R5, then negatives. Legs: 3 rounds of 5, wall-sit burnout in R3.
+    // BW: 5 rounds, plank burnout in R5, then negatives. Legs: 3 rounds of 6 (swing last), wall-sit burnout in R3.
     // push-ups close each round, after the plank (never right after dips)
     return v.size() == 16 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 3 && v[3][0] == 4 && v[4][0] == 6
         && v[13][0] == 5 && v[13][2] == 3 && v[15][0] == 2 && v[15][2] == 4
         && b.size() == 23 && b[5][0] == 7 && b[21][0] == 6 && b[22][0] == 3
-        && l.size() == 15 && l[0][0] == 0 && l[1][0] == 1 && l[5][0] == 0 && l[13][0] == 4 && l[14][0] == 5
-        && Program.homeRounds(legs, countsFor(legs, [10, 6, 8, 60, 0, 15])) == 3
+        && l.size() == 18 && l[0][0] == 0 && l[1][0] == 1 && l[5][0] == 6 && l[6][0] == 0 && l[15][0] == 4 && l[17][0] == 6
+        && Program.homeRounds(legs, countsFor(legs, [10, 6, 8, 60, 0, 10, 10])) == 3
         && Program.homeGoal(pull, 3, 1) == 3 && Program.homeGoal(pull, 3, 3) == 1
         && Program.homeGoal(pullBw, 8, 5) == 4
         && Program.nextLadderTop(pull, 3, true) == 4 && Program.nextLadderTop(pull, 5, true) == 5
         && Program.nextLadderTop(pull, 3, false) == 3 && Program.nextLadderTop(pullBw, 8, true) == 8
         && Program.homeRotation(0) == 0 && Program.homeRotation(1) == 1
-        && Program.homeRotation(2) == 2 && Program.homeRotation(3) == 1 && Program.homeRotation(4) == 0;
+        && Program.homeRotation(2) == 2 && Program.homeRotation(3) == Program.HOME_B2 && Program.homeRotation(4) == 0;
 }
 
 (:test)
@@ -454,7 +454,7 @@ function auxAlternates(logger as Logger) as Boolean {
 (:test)
 function maintenanceAndDrills(logger as Logger) as Boolean {
     var bad = 0;
-    bad += expect(Program.HOME.size() == 6 && Program.HOME_NAMES.size() == 6 && Program.HOME_SUBS.size() == 6, "6 lists", logger);
+    bad += expect(Program.HOME.size() == 7 && Program.HOME_NAMES.size() == 7 && Program.HOME_SUBS.size() == 7, "7 lists", logger);
     var a = Program.HOME[Program.BANDS_A] as Array;
     var d = Program.HOME[Program.DRILLS] as Array;
     var counts = [] as Array<Number>;

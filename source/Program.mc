@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12i";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-12j";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -292,10 +292,11 @@ module Program {
     const HT_LADDER = 4;    // descending ladder: target = top rung, sets = rungs (0 = down to 1)
     // Item = [name, type, sets, target, weight lb, key, cue, paired with next, media (-1 = none)]
     // A burnout's key is its lift's key + "B" (it drives that lift's progression, if it has one).
-    // Rotation: Home A vest > Home B > Home A bodyweight > Home B (homeRotation).
-    // 0-2 = home strength (rotation), 3-4 = Maintenance bands (alternate), 5 = Run Drills.
-    const HOME_NAMES = ["Home A Vest", "Home B", "Home A BW", "Bands A", "Bands B", "Run Drills"];
-    const HOME_SUBS = ["Vest ladders", "Legs / back", "BW ladders", "Runner hips", "Runner legs", "Skips before a run"];
+    // Rotation: Home A vest > Home B (1 KB) > Home A bodyweight > Home B2 (2 KB) (homeRotation).
+    // 0-2 + 6 = home strength (rotation), 3-4 = Maintenance bands (alternate), 5 = Run Drills.
+    const HOME_NAMES = ["Home A Vest", "Home B", "Home A BW", "Bands A", "Bands B", "Run Drills", "Home B2"];
+    const HOME_SUBS = ["Vest ladders", "Legs / back (1 KB)", "BW ladders", "Runner hips", "Runner legs", "Skips before a run", "Legs / back (2 KB)"];
+    const HOME_B2 = 6;
     const BANDS_A = 3;
     const DRILLS = 5;
     const LADDER_MAX_TOP = 5;   // vest ladder grows 3-2-1 > 4-3-2-1 > 5-4-3-2-1
@@ -308,11 +309,12 @@ module Program {
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1],
          ["Vest Push-ups", HT_SETS, 3, 8, 40, "pushV", "Vest on, chest to fist height", false, -1]],
         [["Back Extension", HT_SETS, 3, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
-         ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false, -1],
+         ["Lunge (1 KB)", HT_SETS, 3, 6, 60, "lunge", "One KB at the chest, 6 / leg", false, -1],
          ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, 57],
          ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
          ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false, -1],
-         ["KB Gorilla Row", HT_SETS, 3, 10, 35, "grow", "Hinge, row one KB at a time, 10 / arm", false, -1]],
+         ["KB Gorilla Row", HT_SETS, 3, 10, 35, "grow", "Hinge, row one KB at a time, 10 / arm", false, -1],
+         ["Single KB Swing", HT_SETS, 3, 10, 35, "swing1", "One hand, snap the hips, 8-10 max", false, -1]],
         [["Pull-ups", HT_LADDER, 5, 8, 0, "pullL", "8-7-6-5-4, dips between", true, 52],
          ["Dips", HT_LADDER, 5, 8, 0, "dipL", "8-7-6-5-4, full lockout", false, -1],
          ["OH Reverse Lunge", HT_SETS, 3, 8, 25, "ohl", "DB/KB overhead, 8 / leg", false, 59],
@@ -336,12 +338,20 @@ module Program {
         [["A-Skip", HT_HOLD, 2, 20, 0, "askip", "Knee drive, active foot strike", false, 72],
          ["B-Skip", HT_HOLD, 2, 20, 0, "bskip", "Reach out, paw the ground back", false, 73],
          ["C-Skip", HT_HOLD, 2, 20, 0, "cskip", "Hip control, foot under you", false, 74],
-         ["D-Skip", HT_HOLD, 2, 20, 0, "dskip", "Quick, stiff ankles", false, 75]]
+         ["D-Skip", HT_HOLD, 2, 20, 0, "dskip", "Quick, stiff ankles", false, 75]],
+        // Home B2 (HOME_B2): Home B with two KBs. Shared keys keep one progression per move.
+        [["Back Extension", HT_SETS, 3, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
+         ["Lunge (2 KB)", HT_SETS, 3, 6, 25, "lunge2", "KB each hand (lb per hand), 6 / leg", false, -1],
+         ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, 57],
+         ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
+         ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false, -1],
+         ["KB Gorilla Row", HT_SETS, 3, 10, 35, "grow", "Hinge, row one KB at a time, 10 / arm", false, -1],
+         ["Two-Hand KB Swing", HT_SETS, 3, 10, 60, "swing2", "Two hands, snap the hips, 8-10 max", false, -1]]
     ];
 
-    // Which HOME list comes next, from completed home sessions: A vest, B, A bodyweight, B.
+    // Which HOME list comes next, from completed home sessions: A vest, B, A bodyweight, B2.
     function homeRotation(done as Number) as Number {
-        return [0, 1, 2, 1][done % 4] as Number;
+        return [0, 1, 2, HOME_B2][done % 4] as Number;
     }
 
     // Sets an item has today. Ladders with sets = 0 run from the top rung down to 1.
