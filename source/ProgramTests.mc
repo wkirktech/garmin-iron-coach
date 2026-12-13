@@ -449,3 +449,18 @@ function auxAlternates(logger as Logger) as Boolean {
     bad += expect(((Program.DAYS[1] as Dictionary)[:aux] as Array)[0] != second[0], "base list untouched", logger);
     return bad == 0;
 }
+
+(:test)
+function maintenanceAndDrills(logger as Logger) as Boolean {
+    var bad = 0;
+    bad += expect(Program.HOME.size() == 6 && Program.HOME_NAMES.size() == 6 && Program.HOME_SUBS.size() == 6, "6 lists", logger);
+    var a = Program.HOME[Program.BANDS_A] as Array;
+    var d = Program.HOME[Program.DRILLS] as Array;
+    var counts = [] as Array<Number>;
+    for (var i = 0; i < a.size(); i++) { counts.add(Program.homeSetCount(a[i] as Array, (a[i] as Array)[3] as Number)); }
+    var steps = Program.homeSteps(a, counts);
+    // bands A: 5 moves x 2 rounds, circuit order
+    bad += expect(steps.size() == 10 && steps[0][0] == 0 && steps[1][0] == 1 && steps[5][0] == 0 && steps[5][2] == 2, "bands circuit", logger);
+    bad += expect(((d[0] as Array)[0] as String).equals("A-Skip") && ((d[0] as Array)[1] as Number) == Program.HT_HOLD, "drills holds", logger);
+    return bad == 0;
+}

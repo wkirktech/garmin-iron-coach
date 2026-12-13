@@ -94,7 +94,8 @@ class HomeView extends WatchUi.View {
         var item = w.homeItem();
         var t = item[1] as Number;
         var target = w.homeTarget(item);
-        var head = w.modeName().substring(5, w.modeName().length()).toUpper()   // drop "Home "
+        var nm = w.modeName();
+        var head = (nm.find("Home ") == 0 ? nm.substring(5, nm.length()) : nm).toUpper()   // drop "Home "
             + "  ·  " + (w.homeRound() > w.homeRoundCount ? "FINISHER"
                 : "R" + w.homeRound() + "/" + w.homeRoundCount);
         var media = item[8] as Number;

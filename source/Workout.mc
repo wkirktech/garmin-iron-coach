@@ -167,30 +167,39 @@ class Workout {
 
     // Row 0 on Today: D1 > D2 > D3 > D4 > Yoga > Home A > Home B > D1.
     // Locked once recording starts outside a lift day (one sport per activity).
+    // Today row 0 order (user 12-12): D1-D4 > Walk > Vest Walk > Run Drills > Maintenance (bands A/B)
+    //   > Yoga > Home A Vest > Home B > Home A BW > D1
     function cycleMode() as Void {
         if (mode == Program.MODE_LIFT) {
             if (strengthStarted || (isRecording() && day == 3)) { return; }
             if (day < 3) { cycleDay(); return; }
             if (isRecording()) { return; }
-            mode = Program.MODE_YOGA;
-        } else if (isRecording()) {
-            return;
-        } else if (mode == Program.MODE_YOGA) {
-            mode = Program.MODE_HOME;
-            homeIdx = 0;
-            resetHome();
-        } else if (mode == Program.MODE_HOME && homeIdx < Program.HOME.size() - 1) {
-            homeIdx += 1;
-            resetHome();
-        } else if (mode == Program.MODE_HOME) {
             mode = Program.MODE_WALK;
             walkVest = false;
-        } else if (!walkVest) {
+        } else if (isRecording()) {
+            return;
+        } else if (mode == Program.MODE_WALK && !walkVest) {
             walkVest = true;
+        } else if (mode == Program.MODE_WALK) {
+            setHome(Program.DRILLS);
+        } else if (mode == Program.MODE_HOME && homeIdx == Program.DRILLS) {
+            setHome(Program.BANDS_A + count("bandDone") % 2);
+        } else if (mode == Program.MODE_HOME && homeIdx >= Program.BANDS_A) {
+            mode = Program.MODE_YOGA;
+        } else if (mode == Program.MODE_YOGA) {
+            setHome(0);
+        } else if (mode == Program.MODE_HOME && homeIdx < Program.BANDS_A - 1) {
+            setHome(homeIdx + 1);
         } else {
             mode = Program.MODE_LIFT;
             cycleDay();
         }
+    }
+
+    function setHome(idx as Number) as Void {
+        mode = Program.MODE_HOME;
+        homeIdx = idx;
+        resetHome();
     }
 
     function modeName() as String {
@@ -575,7 +584,9 @@ class Workout {
             (_fWeek as FitContributor.Field).setData(week);
             (_fFlags as FitContributor.Field).setData(flags());
             (_fHome as FitContributor.Field).setData(home ? 1 : 0);
-            (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME ? 2 + homeIdx
+            // session_mode: 0 lift, 1 yoga, 2-4 home, 5 walk, 6 vest walk, 7-9 bands A / bands B / run drills
+            (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME
+                ? (homeIdx < Program.BANDS_A ? 2 + homeIdx : 4 + homeIdx)
                 : (mode == Program.MODE_WALK ? (walkVest ? 6 : 5) : mode));
             (_fWalk as FitContributor.Field).setData(walkSteps.toNumber());
             (_fVest as FitContributor.Field).setData(mode == Program.MODE_WALK && walkVest ? Steps.VEST_LB : 0);
@@ -585,7 +596,11 @@ class Workout {
         }
         if (mode == Program.MODE_HOME) {
             applyHomeProgress();
-            if (homeDone) { Application.Storage.setValue("homeDone", count("homeDone") + 1); }
+            if (homeDone && homeIdx < Program.BANDS_A) {
+                Application.Storage.setValue("homeDone", count("homeDone") + 1);
+            } else if (homeDone && homeIdx < Program.DRILLS) {
+                Application.Storage.setValue("bandDone", count("bandDone") + 1);   // bands A / B alternate
+            }
         }
         if (yogaDone) { Application.Storage.setValue("yogaDone", count("yogaDone") + 1); }
         if (mode == Program.MODE_WALK) {

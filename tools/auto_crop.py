@@ -67,6 +67,12 @@ PW, PH = 640, 360          # pose detection size
 _pose = None
 
 
+def dims(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", path], capture_output=True, text=True)
+    return tuple(map(int, r.stdout.strip().split(",")[:2]))
+
+
 def pose_box(path, a, b, n=8):
     """(x, y, w, h) fractions around every body landmark the pose model sees across n frames, or None."""
     global _pose
@@ -76,13 +82,15 @@ def pose_box(path, a, b, n=8):
         _pose = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=MODEL), min_pose_detection_confidence=0.3))
     xs, ys = [], []
+    vw, vh = dims(path)
+    pw, ph = (PW, PH) if vw >= vh else (PH, PW)   # keep the video's shape
     for t in np.linspace(a, b, n):
         raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
-                              "-vf", f"scale={PW}:{PH}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                              "-vf", f"scale={pw}:{ph}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                              capture_output=True).stdout
-        if len(raw) != PW * PH * 3:
+        if len(raw) != pw * ph * 3:
             continue
-        img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.frombuffer(raw, np.uint8).reshape(PH, PW, 3).copy())
+        img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.frombuffer(raw, np.uint8).reshape(ph, pw, 3).copy())
         res = _pose.detect(img)
         for lms in res.pose_landmarks:
             for lm in lms:
@@ -110,23 +118,26 @@ def person_box(bg, clip):
     return x0 / SW, y0 / SH, (x1 - x0) / SW, (y1 - y0) / SH
 
 
-def fit_box(b):
-    """Pad, make 4:3 in real pixels (16:9 frame), clamp."""
+def fit_box(b, fw=16, fh=9, aspect=ASPECT):
+    """Pad, make the box `aspect` (w/h) in real pixels of an fw:fh frame, clamp.
+    Wide videos get a 4:3 wide box; tall videos a 3:4 tall box (aspect 0.75)."""
     x, y, w, h = b
     x, y, w, h = x - PAD, y - PAD, w + 2 * PAD, h + 2 * PAD
-    fw, fh = 16, 9                       # frame aspect units
     pw, ph = w * fw, h * fh              # box in aspect units
-    if pw / ph < ASPECT:                 # too tall: widen
-        nw = ph * ASPECT / fw
+    if pw / ph < aspect:                 # too tall: widen
+        nw = ph * aspect / fw
         x -= (nw - w) / 2
         w = nw
     else:                                # too wide: heighten
-        nh = pw / ASPECT / fh
+        nh = pw / aspect / fh
         y -= (nh - h) / 2
         h = nh
     if h > 1:                            # can't be taller than the frame: shrink both
         w, h = w / h, 1.0
         y = 0
+    if w > 1:                            # or wider
+        h, w = h / w, 1.0
+        x = 0
     w = min(w, 1.0)
     x = min(max(x, 0), 1 - w)
     y = min(max(y, 0), 1 - h)
@@ -166,7 +177,8 @@ def main():
         if os.path.exists(MODEL):
             pb = pose_box(path, r[2], r[3])
             if pb:
-                nb = fit_box(pb)
+                vw, vh = dims(path)
+                nb = fit_box(pb) if vw >= vh else fit_box(pb, 9, 16, 0.75)
                 new[i] = nb
                 print(f"#{i} {r[0]}: {r[5]} -> {nb} (pose)")
                 if a.sheet:

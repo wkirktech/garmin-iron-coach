@@ -72,4 +72,19 @@ MOVES = [
     ("Box squat explode", None, 0, 0, 0.5),                 # 58
     ("OH reverse lunge", None, 0, 0, 0.5),                  # 59
     ("Hang power clean", None, 0, 0, 0.5),                  # 60
+    ("Banded knee raise", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),          # 61
+    ("Single-leg band reach", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),      # 62
+    ("Band side shuffle", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),          # 63
+    ("Banded side plank", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),          # 64
+    ("Banded back kick", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),           # 65
+    ("Band knee drive", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),            # 66
+    ("Band side steps", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),            # 67
+    ("Standing hip abduction", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),     # 68
+    ("Lateral squat walk", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),         # 69
+    ("Squat + leg abduction", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),      # 70
+    ("Banded mini squat", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),          # 71
+    ("A-skip", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),                     # 72
+    ("B-skip", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),                     # 73
+    ("C-skip", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),                     # 74
+    ("D-skip", None, 0, 0, 0.5, (0.0, 0.0, 0.5625, 1.0)),                     # 75
 ]

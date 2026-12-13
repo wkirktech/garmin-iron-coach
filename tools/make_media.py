@@ -118,7 +118,10 @@ def cut(path, a, b, yfrac, tmp, m, box=None):
             "-show_entries", "stream=width,height", "-of", "csv=p=0", path]).decode().strip().split(",")[:2])
         x, y, w, h = box
         c = f"crop={int(vw * w)}:{int(vh * h)}:{int(vw * x)}:{int(vh * y)}"
-        W, H, n = WIDE_W, WIDE_H, WIDE_FRAMES
+        if vw * w < vh * h:   # tall box (zoomed-in portrait video): normal tall frames
+            W, H, n = globals()["W"], globals()["H"], FRAMES
+        else:
+            W, H, n = WIDE_W, WIDE_H, WIDE_FRAMES
     else:
         c, W, H, n = crop_filter(path, yfrac), globals()["W"], globals()["H"], FRAMES
     out = []
@@ -155,7 +158,8 @@ def main():
                 found += 1
             else:
                 p = os.path.join(tmp, f"it_{m}_0.png")
-                placeholder(name, p, *((WIDE_W, WIDE_H) if box else (W, H)))
+                tall = box and box[2] * 16 < box[3] * 9   # example lists have no video: guess from the box
+                placeholder(name, p, *((WIDE_W, WIDE_H) if box and not tall else (W, H)))
                 frames.append([p])
         xml, rows = ["<drawables>"], []
         for m, row in enumerate(frames):

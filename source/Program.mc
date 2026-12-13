@@ -290,8 +290,11 @@ module Program {
     // Item = [name, type, sets, target, weight lb, key, cue, paired with next, media (-1 = none)]
     // A burnout's key is its lift's key + "B" (it drives that lift's progression, if it has one).
     // Rotation: Home A vest > Home B > Home A bodyweight > Home B (homeRotation).
-    const HOME_NAMES = ["Home A Vest", "Home B", "Home A BW"];
-    const HOME_SUBS = ["Vest ladders", "Legs / back", "BW ladders"];
+    // 0-2 = home strength (rotation), 3-4 = Maintenance bands (alternate), 5 = Run Drills.
+    const HOME_NAMES = ["Home A Vest", "Home B", "Home A BW", "Bands A", "Bands B", "Run Drills"];
+    const HOME_SUBS = ["Vest ladders", "Legs / back", "BW ladders", "Runner hips", "Runner legs", "Skips before a run"];
+    const BANDS_A = 3;
+    const DRILLS = 5;
     const LADDER_MAX_TOP = 5;   // vest ladder grows 3-2-1 > 4-3-2-1 > 5-4-3-2-1
     const HOME = [
         [["Vest Pull-ups", HT_LADDER, 0, 3, 40, "pullV", "Vest on, ladder down to 1", true, 55],
@@ -312,7 +315,24 @@ module Program {
          ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullLB", "5 s down, to failure", false, 56],
          ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
-         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]]
+         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
+        // Maintenance (runner longevity, mini band). Jumping squats wait for the power block (Jan 1).
+        [["Banded Knee Raise", HT_SETS, 2, 10, 0, "bkr", "Band at feet, stand tall, 10 / leg", false, 61],
+         ["Single-Leg Band Reach", HT_SETS, 2, 8, 0, "slbr", "Hinge, leg back long, 8 / leg", false, 62],
+         ["Band Side Shuffle", HT_SETS, 2, 10, 0, "bshuf", "Wide and low, 10 steps / way", false, 63],
+         ["Banded Side Plank", HT_HOLD, 2, 30, 0, "bsp", "Top knee lifts, 30 s / side", false, 64],
+         ["Banded Back Kick", HT_SETS, 2, 10, 0, "bbk", "Kick back and out, 10 / leg", false, 65]],
+        [["Band Knee Drive", HT_SETS, 2, 10, 0, "bkd", "Drive the knee up, 10 / leg", false, 66],
+         ["Band Side Steps", HT_SETS, 2, 8, 0, "bstep", "Toes forward, 8 / way", false, 67],
+         ["Standing Hip Abduction", HT_SETS, 2, 10, 0, "bsha", "Leg out to the side, 10 / leg", false, 68],
+         ["Lateral Squat Walk", HT_SETS, 2, 8, 0, "blsw", "Stay low, 8 / way", false, 69],
+         ["Squat + Leg Abduction", HT_SETS, 2, 10, 0, "bsla", "Squat, lift a leg out, alternate", false, 70],
+         ["Banded Mini Squat", HT_SETS, 2, 10, 0, "bms", "Push the knees out", false, 71]],
+        // Run Drills: ~5 min before a run or walk
+        [["A-Skip", HT_HOLD, 2, 20, 0, "askip", "Knee drive, active foot strike", false, 72],
+         ["B-Skip", HT_HOLD, 2, 20, 0, "bskip", "Reach out, paw the ground back", false, 73],
+         ["C-Skip", HT_HOLD, 2, 20, 0, "cskip", "Hip control, foot under you", false, 74],
+         ["D-Skip", HT_HOLD, 2, 20, 0, "dskip", "Quick, stiff ankles", false, 75]]
     ];
 
     // Which HOME list comes next, from completed home sessions: A vest, B, A bodyweight, B.
