@@ -71,4 +71,5 @@ MOVES = [
     ("SL deadlift bar", None, 0, 0, 0.5),                   # 57
     ("Box squat explode", None, 0, 0, 0.5),                 # 58
     ("OH reverse lunge", None, 0, 0, 0.5),                  # 59
+    ("Hang power clean", None, 0, 0, 0.5),                  # 60
 ]

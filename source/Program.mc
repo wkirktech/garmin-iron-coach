@@ -72,14 +72,14 @@ module Program {
     const POWER_START_DAY = 20819;   // 2027-01-01
     const POWER_PHASE2_DAY = 20833;  // 2027-01-15
     const POWER_EASY = [
-        ["Box Jumps", 3, "3 reps, step down", 22],
+        ["Hang Power Clean", 3, "3 reps, bar to 95, fast elbows", 60],
         ["Lateral Pogos", 2, "30 s, quick feet", 21],
         ["Box Jumps", 3, "3 reps, step down", 22],
         ["Lateral Pogos", 2, "30 s, quick feet", 21]
     ];
     const POWER_FULL = [
+        ["Hang Power Clean", 3, "3 reps, bar to 95, fast elbows", 60],
         ["Box Jumps", 3, "3 reps, step down", 22],
-        ["Lateral Pogos", 2, "30 s, quick feet", 21],
         ["Broad Jumps", 3, "3 reps, stick it", 23],
         ["Multi-dir Jumps", 3, "3 / direction", 24]
     ];
