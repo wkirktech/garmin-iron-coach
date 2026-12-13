@@ -443,7 +443,7 @@ function auxAlternates(logger as Logger) as Boolean {
     bad += expect(((first[0] as Array)[0] as String).equals("SL Deadlift (slow)"), "D2 KB first", logger);
     bad += expect(((second[0] as Array)[0] as String).equals("SL Deadlift (bar)"), "D2 bar next", logger);
     bad += expect(((second[1] as Array)[0] as String).equals("Two-Arm Row"), "rest unchanged", logger);
-    bad += expect(((Program.auxFor(2, 6)[2] as Array)[0] as String).equals("Box Squat (explode)"), "D3 box squat", logger);
+    bad += expect(((Program.auxFor(2, 6)[0] as Array)[0] as String).equals("Box Squat (explode)"), "D3 box squat", logger);
     bad += expect(((Program.auxFor(3, 7)[0] as Array)[0] as String).equals("OH Reverse Lunge"), "D4 OH lunge", logger);
     bad += expect(((Program.auxFor(0, 4)[0] as Array)[0] as String).equals("KB Top Press"), "D1 no alt", logger);
     bad += expect(((Program.DAYS[1] as Dictionary)[:aux] as Array)[0] != second[0], "base list untouched", logger);
@@ -460,7 +460,7 @@ function maintenanceAndDrills(logger as Logger) as Boolean {
     for (var i = 0; i < a.size(); i++) { counts.add(Program.homeSetCount(a[i] as Array, (a[i] as Array)[3] as Number)); }
     var steps = Program.homeSteps(a, counts);
     // bands A: 5 moves x 2 rounds, circuit order
-    bad += expect(steps.size() == 10 && steps[0][0] == 0 && steps[1][0] == 1 && steps[5][0] == 0 && steps[5][2] == 2, "bands circuit", logger);
+    bad += expect(steps.size() == 8 && steps[0][0] == 0 && steps[1][0] == 1 && steps[4][0] == 0 && steps[4][2] == 2, "bands circuit", logger);
     bad += expect(((d[0] as Array)[0] as String).equals("A-Skip") && ((d[0] as Array)[1] as Number) == Program.HT_HOLD, "drills holds", logger);
     return bad == 0;
 }

@@ -5,7 +5,8 @@ import Toybox.WatchUi;
 // Today screen row ids. Lift rows keep 0-8; the rest are shared.
 module TodayRows {
     const R_MODE = 0;   const R_WHERE = 1;  const R_WARM = 2;   const R_POWER = 3;  const R_LIFT = 4;
-    const R_AUX = 5;    const R_FIN = 6;    const R_KNEE = 7;   const R_EXIT = 8;
+    const R_AUX = 5;    const R_KNEE = 7;   // 6 was the finisher row (removed 12-12; :fin kept in DAYS for later)
+      const R_EXIT = 8;
     const R_SESSION = 20; const R_NUDGE = 21; const R_TEST = 22;
     const R_DRILLS = 23;  const R_BANDS = 24; const R_YOGA = 25;
 }
@@ -27,7 +28,7 @@ class TodayView extends WatchUi.View {
     function rowIds() as Array<Number> {
         var m = workout().mode;
         if (m == Program.MODE_LIFT) {
-            return [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER, TodayRows.R_LIFT, TodayRows.R_AUX, TodayRows.R_FIN, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+            return [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER, TodayRows.R_LIFT, TodayRows.R_AUX, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
         }
         if (m == Program.MODE_WALK) {
             return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_NUDGE, TodayRows.R_TEST, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
@@ -56,7 +57,6 @@ class TodayView extends WatchUi.View {
                 return p == null ? "Power (Jan 1)" : "Power: " + p[0];
             case TodayRows.R_LIFT: return w.liftName();
             case TodayRows.R_AUX: return "Aux circuit";
-            case TodayRows.R_FIN: return "Finisher (bonus)";
             case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout";
             case TodayRows.R_NUDGE: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
             case TodayRows.R_TEST: return status.length() > 0 ? status : "Send test alert";
@@ -75,7 +75,6 @@ class TodayView extends WatchUi.View {
             case TodayRows.R_POWER: return w.powerMove() == null ? null : w.powerDone;
             case TodayRows.R_LIFT: return w.strengthDone;
             case TodayRows.R_AUX: return w.auxDone;
-            case TodayRows.R_FIN: return w.finDone;
             case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? null : w.homeDone;
             case TodayRows.R_DRILLS: return w.drillsDone;
             case TodayRows.R_BANDS: return w.bandsDone;
@@ -178,7 +177,6 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
             case TodayRows.R_AUX:
                 if (!w.auxDone) { WatchUi.pushView(new AuxView(), new AuxDelegate(), WatchUi.SLIDE_LEFT); }
                 break;
-            case TodayRows.R_FIN: w.finDone = !w.finDone; break;
             case TodayRows.R_SESSION:
                 if (w.mode == Program.MODE_WALK) {
                     var walkV = new WalkView();

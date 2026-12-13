@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12f";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-12g";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -49,9 +49,10 @@ module Program {
             :warm => ["Deep squat stretch", "Knee + hip circles, pinch",
                       "Split stance Palloff press", "Spinal twist + open books",
                       "Thoracic glides, back rolls", "Windmills"],
-            :aux  => [["Reverse Step-down", "8 / leg", 6], ["Pull-ups", "5-8", 52],
+            // Reverse step-down lives in knee night C; pull-ups are on D1 + home (no repeats, 12-12)
+            :aux  => [["Quarter Squat (fast)", "6, fast up", 76], ["Weighted Pull-up", "5", 55],
                       ["Suitcase Carry", "40 m / side", -1], ["Toes to Bar", "8", -1]],
-            :alt  => [[2, "Box Squat (explode)", "5, fast up", 58]],
+            :alt  => [[0, "Box Squat (explode)", "5, fast up", 58]],
             :fin  => "Stairs 10 min or run 1-2 mi"
         },
         {
@@ -320,7 +321,6 @@ module Program {
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
         // Maintenance (runner longevity, mini band). Jumping squats wait for the power block (Jan 1).
         [["Banded Knee Raise", HT_SETS, 2, 10, 0, "bkr", "Band at feet, stand tall, 10 / leg", false, 61],
-         ["Single-Leg Band Reach", HT_SETS, 2, 8, 0, "slbr", "Hinge, leg back long, 8 / leg", false, 62],
          ["Band Side Shuffle", HT_SETS, 2, 10, 0, "bshuf", "Wide and low, 10 steps / way", false, 63],
          ["Banded Side Plank", HT_HOLD, 2, 30, 0, "bsp", "Top knee lifts, 30 s / side", false, 64],
          ["Banded Back Kick", HT_SETS, 2, 10, 0, "bbk", "Kick back and out, 10 / leg", false, 65]],
