@@ -408,3 +408,24 @@ function recapTexts(logger as Logger) as Boolean {
     bad += expect(y.equals("Yoga saved: 1:20, 25 poses."), "yoga recap: " + y, logger);
     return bad == 0;
 }
+
+(:test)
+function stepCheckIgnoresBadReadings(logger as Logger) as Boolean {
+    var bad = 0;
+    var st = {};
+    var c = ctxAt(1070, 7000);
+    Steps.check(st, c);
+    // plugged into USB at 6 PM: the counter reads 0 -> no nudge, nudge not used up
+    c["min"] = 1080;
+    c["steps"] = 0;
+    bad += expect(isNone(Steps.check(st, c)), "0 steps on USB ignored", logger);
+    bad += expect((st["s"] as Number) == 7000, "kept last good steps", logger);
+    // next good check in the window: real nudge with the real count
+    c["min"] = 1085;
+    c["steps"] = 7050;
+    bad += expect(contains(Steps.check(st, c), "6:00 PM: 7,050 steps"), "real nudge after glitch", logger);
+    // a fresh state with a 0 reading in the evening says nothing
+    var st2 = {};
+    bad += expect(isNone(Steps.check(st2, ctxAt(1080, 0))), "fresh 0 at 6 PM ignored", logger);
+    return bad == 0;
+}

@@ -31,6 +31,7 @@ module Steps {
     const MAX_GAP = 20;           // minutes; a longer gap just re-baselines
     const DETECT_GAP = 30;        // minutes between "walk detected" messages
     const PENDING_MAX = 20;       // minutes an unsent message is retried
+    const BAD_ZERO_AFTER = 600;   // 10:00: a 0-step reading after this is a USB / charging glitch
 
     function gradeFor(steps as Number) as String {
         var g = "-";
@@ -169,6 +170,13 @@ module Steps {
         if (!(st["wd"] instanceof Number)) { st["wd"] = -999; }
         if (!(st["r"] instanceof Boolean)) { st["r"] = false; }
         if (!(st["g"] instanceof Number)) { st["g"] = gradeIdx(steps, vest); }
+        // Bad reading: the counter reads 0 while the watch is on USB / charging, and steps
+        // never go down within a day. Skip this check entirely (a nudge still fires on the next
+        // good check inside its 30-min window; an unsent message stays queued).
+        if ((!newDay && st["s"] instanceof Number && steps < (st["s"] as Number))
+                || (steps <= 0 && min >= BAD_ZERO_AFTER)) {
+            return null;
+        }
         var lines = [] as Array<String>;
 
         // retry a message the last check couldn't send
