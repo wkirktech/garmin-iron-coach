@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12g";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-12h";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -27,7 +27,7 @@ module Program {
                       "Thoracic glides, back rolls", "Deep squat stretch",
                       "Spinal twist + open books", "Thread the needle"],
             :aux  => [["KB Top Press", "8 / arm", -1], ["2-Arm KB Swings", "15", -1],
-                      ["SA Anti-Rotation", "10 / side", -1], ["Pull-ups", "5-8", 52]],
+                      ["SA Anti-Rotation", "10 / side", -1], ["Face Pulls", "15, band or cable", -1]],
             :fin  => "Bike 30 min or swim 15 min"
         },
         {
@@ -63,7 +63,7 @@ module Program {
                       "Band press primer", "Thoracic glides, back rolls",
                       "Prone IYTO", "Split stance Palloff press"],
             :aux  => [["Bulgarian Split Squat", "8 / leg", 26], ["Low Row", "10", -1],
-                      ["Farmers Carry", "40 m", -1], ["2-Arm KB Swings", "15", -1]],
+                      ["Farmers Carry", "40 m", -1], ["KB Snatch", "6 / arm", -1]],
             :alt  => [[0, "OH Reverse Lunge", "8 / leg", 59]],
             :fin  => "Easy bike 15 min or mobility 5 min"
         }
@@ -311,7 +311,7 @@ module Program {
          ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, 57],
          ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
          ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false, -1],
-         ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false, -1]],
+         ["KB Gorilla Row", HT_SETS, 3, 10, 35, "grow", "Hinge, row one KB at a time, 10 / arm", false, -1]],
         [["Pull-ups", HT_LADDER, 5, 8, 0, "pullL", "8-7-6-5-4, dips between", true, 52],
          ["Dips", HT_LADDER, 5, 8, 0, "dipL", "8-7-6-5-4, full lockout", false, -1],
          ["OH Reverse Lunge", HT_SETS, 3, 8, 25, "ohl", "DB/KB overhead, 8 / leg", false, 59],
