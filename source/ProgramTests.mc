@@ -211,7 +211,7 @@ function yogaFlowIsValid(logger as Logger) as Boolean {
         var m = (Program.YOGA_POSES[p] as Array)[2] as Number;
         if (m >= Media.COUNT) { return false; }
     }
-    return flow.size() == 60 && Program.modeFor(1) == Program.MODE_YOGA && Program.modeFor(3) == Program.MODE_LIFT;
+    return flow.size() == 60 && Program.modeFor(1) == Program.MODE_WALK && Program.modeFor(3) == Program.MODE_LIFT;
 }
 
 (:test)

@@ -2,11 +2,18 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+// Today screen row ids. Lift rows keep 0-8; the rest are shared.
+module TodayRows {
+    const R_MODE = 0;   const R_WHERE = 1;  const R_WARM = 2;   const R_POWER = 3;  const R_LIFT = 4;
+    const R_AUX = 5;    const R_FIN = 6;    const R_KNEE = 7;   const R_EXIT = 8;
+    const R_SESSION = 20; const R_NUDGE = 21; const R_TEST = 22;
+    const R_DRILLS = 23;  const R_BANDS = 24; const R_YOGA = 25;
+}
+
 // Home screen: today's day + week, gym/home, and a check for each part of the session.
 class TodayView extends WatchUi.View {
 
     var cursor as Number = 2;
-    const LIFT_ROWS = 9;
     const ROW_H = 48;
     const VISIBLE = 5;
 
@@ -15,68 +22,65 @@ class TodayView extends WatchUi.View {
         cursor = workout().mode == Program.MODE_LIFT ? 2 : 1;
     }
 
-    // Lift days have 9 rows; yoga and home have 4: mode, session, knee night, save/exit.
-    // Walk has 6: mode, walk, nudges today, test alert, knee night, save/exit.
-    function rows() as Number {
+    // Run Drills, Maintenance and Yoga sit on every screen (user 12-12): do them any day, and they
+    // stay in sight as a reminder.
+    function rowIds() as Array<Number> {
         var m = workout().mode;
-        return m == Program.MODE_LIFT ? LIFT_ROWS : (m == Program.MODE_WALK ? 6 : 4);
+        if (m == Program.MODE_LIFT) {
+            return [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER, TodayRows.R_LIFT, TodayRows.R_AUX, TodayRows.R_FIN, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+        }
+        if (m == Program.MODE_WALK) {
+            return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_NUDGE, TodayRows.R_TEST, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+        }
+        return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
     }
 
-    // Walk rows 2 and 3 sit between the session row and the knee row.
-    static function walkRow(i as Number) as Number {
-        if (workout().mode != Program.MODE_WALK || i < 2) { return i; }
-        if (i == 2) { return 10; }   // nudges toggle
-        if (i == 3) { return 11; }   // test alert
-        return i - 2;                // 4 -> knee (2), 5 -> exit (3)
+    function rows() as Number {
+        return rowIds().size();
+    }
+
+    function rowId(i as Number) as Number {
+        return rowIds()[i];
     }
 
     var status as String = "";   // result of the last test alert
 
     function rowText(i as Number) as String {
         var w = workout();
-        if (w.mode != Program.MODE_LIFT) {
-            switch (walkRow(i)) {
-                case 10: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
-                case 11: return status.length() > 0 ? status : "Send test alert";
-                case 0: return w.modeName() + " >";
-                case 1: return w.mode == Program.MODE_YOGA ? "Yoga flow"
-                    : (w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout");
-                case 2: return "Knee night " + Program.nightLetter(w.night);
-                default: return w.isRecording() ? "Save & finish" : "Exit";
-            }
-        }
-        switch (i) {
-            case 0: return w.dayInfo()[:name] + " >";
-            case 1: return w.home ? "Where: Home" : "Where: Gym";
-            case 2: return "Warm-up";
-            case 3:
+        switch (rowId(i)) {
+            case TodayRows.R_MODE: return "< " + (w.mode == Program.MODE_LIFT ? w.dayInfo()[:name] as String : w.modeName()) + " >";
+            case TodayRows.R_WHERE: return w.home ? "Where: Home" : "Where: Gym";
+            case TodayRows.R_WARM: return "Warm-up";
+            case TodayRows.R_POWER:
                 var p = w.powerMove();
                 return p == null ? "Power (Jan 1)" : "Power: " + p[0];
-            case 4: return w.liftName();
-            case 5: return "Aux circuit";
-            case 6: return "Finisher (bonus)";
-            case 7: return "Knee night " + Program.nightLetter(w.night);
+            case TodayRows.R_LIFT: return w.liftName();
+            case TodayRows.R_AUX: return "Aux circuit";
+            case TodayRows.R_FIN: return "Finisher (bonus)";
+            case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout";
+            case TodayRows.R_NUDGE: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
+            case TodayRows.R_TEST: return status.length() > 0 ? status : "Send test alert";
+            case TodayRows.R_DRILLS: return "Run Drills 5 min";
+            case TodayRows.R_BANDS: return "Maint: " + Program.HOME_NAMES[w.nextBands()];
+            case TodayRows.R_YOGA: return "Yoga";
+            case TodayRows.R_KNEE: return "Knee night " + Program.nightLetter(w.night);
             default: return w.isRecording() ? "Save & finish" : "Exit";
         }
     }
 
     function rowCheck(i as Number) as Boolean? {
         var w = workout();
-        if (w.mode != Program.MODE_LIFT) {
-            switch (walkRow(i)) {
-                case 1: return w.mode == Program.MODE_YOGA ? w.yogaDone
-                    : (w.mode == Program.MODE_WALK ? null : w.homeDone);
-                case 2: return w.kneeDone;
-                default: return null;
-            }
-        }
-        switch (i) {
-            case 2: return w.warmDone;
-            case 3: return w.powerMove() == null ? null : w.powerDone;
-            case 4: return w.strengthDone;
-            case 5: return w.auxDone;
-            case 6: return w.finDone;
-            case 7: return w.kneeDone;
+        switch (rowId(i)) {
+            case TodayRows.R_WARM: return w.warmDone;
+            case TodayRows.R_POWER: return w.powerMove() == null ? null : w.powerDone;
+            case TodayRows.R_LIFT: return w.strengthDone;
+            case TodayRows.R_AUX: return w.auxDone;
+            case TodayRows.R_FIN: return w.finDone;
+            case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? null : w.homeDone;
+            case TodayRows.R_DRILLS: return w.drillsDone;
+            case TodayRows.R_BANDS: return w.bandsDone;
+            case TodayRows.R_YOGA: return w.yogaDone;
+            case TodayRows.R_KNEE: return w.kneeDone;
             default: return null;
         }
     }
@@ -116,7 +120,7 @@ class TodayView extends WatchUi.View {
             if (i == cursor) { Ui.highlight(dc, y, ROW_H - 6); }
             var c = rowCheck(i);
             var color = (i == n - 1) ? Ui.GREEN
-                : (w.mode == Program.MODE_LIFT && i == 3 && c == null ? Ui.GREY : Ui.WHITE);
+                : (rowId(i) == TodayRows.R_POWER && c == null ? Ui.GREY : Ui.WHITE);
             if (c != null) {
                 Ui.check(dc, 80, y, c);
                 Ui.text(dc, 102, y, Graphics.FONT_SMALL, rowText(i), color, Graphics.TEXT_JUSTIFY_LEFT);
@@ -150,58 +154,54 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
 
     function onSelect() as Boolean {
         var w = workout();
-        if (w.mode != Program.MODE_LIFT) {
-            switch (TodayView.walkRow(_v.cursor)) {
-                case 10: w.toggleSkipToday(); break;
-                case 11: sendTest(); break;
-                case 0:
-                    if (w.canPick()) { ModeMenu.open(); }
-                    break;
-                case 1:
-                    if (w.mode == Program.MODE_YOGA) {
-                        WatchUi.pushView(new YogaView(), new YogaDelegate(), WatchUi.SLIDE_LEFT);
-                    } else if (w.mode == Program.MODE_WALK) {
-                        var walkV = new WalkView();
-                        WatchUi.pushView(walkV, new WalkDelegate(walkV), WatchUi.SLIDE_LEFT);
-                    } else {
-                        var hv = new HomeView();
-                        WatchUi.pushView(hv, new HomeDelegate(hv), WatchUi.SLIDE_LEFT);
-                    }
-                    break;
-                case 2:
-                    var kv2 = new KneeView();
-                    WatchUi.pushView(kv2, new KneeDelegate(kv2), WatchUi.SLIDE_LEFT);
-                    break;
-                default: return onBack();
-            }
-            WatchUi.requestUpdate();
-            return true;
-        }
-        switch (_v.cursor) {
-            case 0: if (w.canPick()) { ModeMenu.open(); } break;
-            case 1: w.toggleHome(); break;
-            case 2:
+        switch (_v.rowId(_v.cursor)) {
+            case TodayRows.R_MODE:
+                w.cycleMode();
+                _v.cursor = 0;
+                break;
+            case TodayRows.R_WHERE: w.toggleHome(); break;
+            case TodayRows.R_WARM:
                 var wv = new WarmupView();
                 WatchUi.pushView(wv, new WarmupDelegate(wv), WatchUi.SLIDE_LEFT);
                 break;
-            case 3:
+            case TodayRows.R_POWER:
                 if (w.powerMove() != null && !w.powerDone) {
                     WatchUi.pushView(new PowerView(), new PowerDelegate(), WatchUi.SLIDE_LEFT);
                 }
                 break;
-            case 4:
+            case TodayRows.R_LIFT:
                 if (!w.strengthDone) {
                     w.startStrength();
                     WatchUi.pushView(new StrengthView(), new StrengthDelegate(), WatchUi.SLIDE_LEFT);
                 }
                 break;
-            case 5:
-                if (!w.auxDone) {
-                    WatchUi.pushView(new AuxView(), new AuxDelegate(), WatchUi.SLIDE_LEFT);
+            case TodayRows.R_AUX:
+                if (!w.auxDone) { WatchUi.pushView(new AuxView(), new AuxDelegate(), WatchUi.SLIDE_LEFT); }
+                break;
+            case TodayRows.R_FIN: w.finDone = !w.finDone; break;
+            case TodayRows.R_SESSION:
+                if (w.mode == Program.MODE_WALK) {
+                    var walkV = new WalkView();
+                    WatchUi.pushView(walkV, new WalkDelegate(walkV), WatchUi.SLIDE_LEFT);
+                } else {
+                    var hv = new HomeView();
+                    WatchUi.pushView(hv, new HomeDelegate(hv), WatchUi.SLIDE_LEFT);
                 }
                 break;
-            case 6: w.finDone = !w.finDone; break;
-            case 7:
+            case TodayRows.R_NUDGE: w.toggleSkipToday(); break;
+            case TodayRows.R_TEST: sendTest(); break;
+            case TodayRows.R_DRILLS:
+            case TodayRows.R_BANDS:
+                if (w.mode == Program.MODE_WALK && w.isRecording()) { break; }   // finish the walk first
+                w.openAddon(_v.rowId(_v.cursor) == TodayRows.R_DRILLS ? Program.DRILLS : w.nextBands());
+                var av = new HomeView();
+                WatchUi.pushView(av, new HomeDelegate(av), WatchUi.SLIDE_LEFT);
+                break;
+            case TodayRows.R_YOGA:
+                if (w.mode == Program.MODE_WALK && w.isRecording()) { break; }
+                WatchUi.pushView(new YogaView(), new YogaDelegate(), WatchUi.SLIDE_LEFT);
+                break;
+            case TodayRows.R_KNEE:
                 var kv = new KneeView();
                 WatchUi.pushView(kv, new KneeDelegate(kv), WatchUi.SLIDE_LEFT);
                 break;

@@ -87,7 +87,7 @@ class HomeView extends WatchUi.View {
         Ui.clear(dc);
         if (w.homeDone) {
             Ui.center(dc, 170, Graphics.FONT_MEDIUM, w.modeName() + " done", Ui.GREEN);
-            Ui.center(dc, 215, Graphics.FONT_XTINY, "BACK to save", Ui.GREY);
+            Ui.center(dc, 215, Graphics.FONT_XTINY, w.addon >= 0 ? "START to go back" : "BACK to save", Ui.GREY);
             return;
         }
         sync();
@@ -155,6 +155,7 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
     function onSelect() as Boolean {
         var w = workout();
         if (w.homeDone) {
+            w.closeAddon();
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
             return true;
         }
@@ -183,6 +184,12 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
             _v.reps = _v.reps + delta < 0 ? 0 : _v.reps + delta;
         }
         WatchUi.requestUpdate();
+        return true;
+    }
+
+    function onBack() as Boolean {
+        workout().closeAddon();
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
         return true;
     }
 

@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12e";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-12f";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -224,7 +224,7 @@ module Program {
     // Walking logic (tiers, pace, background checks) lives in Steps.mc.
 
     // Suggested session by weekday, Sunday first (draft, set when the week is planned).
-    const WEEK_PLAN = [MODE_YOGA, MODE_HOME, MODE_LIFT, MODE_LIFT, MODE_YOGA, MODE_HOME, MODE_LIFT];
+    const WEEK_PLAN = [MODE_WALK, MODE_HOME, MODE_LIFT, MODE_LIFT, MODE_WALK, MODE_HOME, MODE_LIFT];   // yoga is an add-on row now
 
     function modeFor(weekday as Number) as Number {   // weekday: 1 = Sunday (Gregorian.Info.day_of_week)
         return WEEK_PLAN[(weekday + 6) % 7] as Number;

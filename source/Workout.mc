@@ -167,32 +167,63 @@ class Workout {
 
     // Row 0 on Today: D1 > D2 > D3 > D4 > Yoga > Home A > Home B > D1.
     // Locked once recording starts outside a lift day (one sport per activity).
-    // ---- mode picker (ModeMenu: Strength / Walk / Yoga / Run Drills / Maintenance) ----
-
-    // Can't switch once a session is recording (or the strength block started).
-    function canPick() as Boolean {
-        return !isRecording() && !strengthStarted;
+    // Today row 0 (user 12-12): D1 > D2 > D3 > D4 > Home A Vest > Home B > Home A BW > Walk > Vest Walk > D1.
+    // Run Drills, Maintenance and Yoga are add-on rows on every screen, not modes.
+    function cycleMode() as Void {
+        if (mode == Program.MODE_LIFT) {
+            if (strengthStarted || (isRecording() && day == 3)) { return; }
+            if (day < 3) { cycleDay(); return; }
+            if (isRecording()) { return; }
+            setHome(0);
+        } else if (isRecording()) {
+            return;
+        } else if (mode == Program.MODE_HOME && homeIdx < Program.BANDS_A - 1) {
+            setHome(homeIdx + 1);
+        } else if (mode == Program.MODE_HOME) {
+            mode = Program.MODE_WALK;
+            walkVest = false;
+        } else if (mode == Program.MODE_WALK && !walkVest) {
+            walkVest = true;
+        } else {
+            mode = Program.MODE_LIFT;
+            cycleDay();
+        }
     }
 
-    function pickLift(d as Number) as Void {
-        mode = Program.MODE_LIFT;
-        if (d == day) { return; }
-        day = (d + 3) % 4;
-        cycleDay();   // moves to d and resets the day's checks
-    }
+    // ---- add-ons: Run Drills / Maintenance bands, run with the home screen on top of today's session ----
 
-    function pickWalk(vest as Boolean) as Void {
-        mode = Program.MODE_WALK;
-        walkVest = vest;
-    }
-
-    function pickYoga() as Void {
-        mode = Program.MODE_YOGA;
-    }
+    var addon as Number = -1;           // HOME list index while an add-on runs, else -1
+    var drillsDone as Boolean = false;
+    var bandsDone as Boolean = false;
+    private var _stash as Array = [];   // the main home session's state while an add-on runs
 
     // Maintenance: bands A / B alternate
     function nextBands() as Number {
         return Program.BANDS_A + count("bandDone") % 2;
+    }
+
+    function openAddon(idx as Number) as Void {
+        if (addon >= 0) { return; }
+        _stash = [homeIdx, homeSteps, homeStep, homeDone, _miss, _burn, _done, homeRoundCount];
+        homeIdx = idx;
+        resetHome();
+        addon = idx;
+    }
+
+    function closeAddon() as Void {
+        if (addon < 0) { return; }
+        if (homeDone) {
+            if (addon == Program.DRILLS) { drillsDone = true; } else { bandsDone = true; }
+        }
+        homeIdx = _stash[0] as Number;
+        homeSteps = _stash[1] as Array<Array<Number> >;
+        homeStep = _stash[2] as Number;
+        homeDone = _stash[3] as Boolean;
+        _miss = _stash[4] as Dictionary;
+        _burn = _stash[5] as Dictionary;
+        _done = _stash[6] as Dictionary;
+        homeRoundCount = _stash[7] as Number;
+        addon = -1;
     }
 
     function setHome(idx as Number) as Void {
@@ -202,6 +233,7 @@ class Workout {
     }
 
     function modeName() as String {
+        if (addon >= 0) { return Program.HOME_NAMES[addon] as String; }
         if (mode == Program.MODE_YOGA) { return "Yoga"; }
         if (mode == Program.MODE_HOME) { return Program.HOME_NAMES[homeIdx] as String; }
         if (mode == Program.MODE_WALK) { return walkVest ? "Vest Walk" : "Walk"; }
@@ -304,16 +336,21 @@ class Workout {
         var item = homeItem();
         var t = item[1] as Number;
         var ex = homeSteps[homeStep][0];
+        var kOff = 0;
+        if (addon >= 0) {   // add-ons log their own kinds so the report can name them on any day
+            kOff = 4;
+            ex = (addon - Program.BANDS_A) * 20 + ex;
+        }
         var key = item[5] as String;
         _done[key] = (_done.hasKey(key) ? _done[key] as Number : 0) + 1;
         if (t == Program.HT_SETS || t == Program.HT_LADDER) {
-            log(homeWeight(item), value, 6, ex, 0);
+            log(homeWeight(item), value, 6 + kOff, ex, 0);
             if (value < homeGoal()) { _miss[key] = true; }
         } else if (t == Program.HT_BURN) {
-            log(0, value, 7, ex, 0);
+            log(0, value, 7 + kOff, ex, 0);
             _burn[key] = value;
         } else {
-            log(0, 0, 8, ex, value);
+            log(0, 0, 8 + kOff, ex, value);
             if (t == Program.HT_HOLDMAX) {
                 _burn[key] = value;
             } else if (value < homeTarget(item)) {
@@ -576,6 +613,7 @@ class Workout {
 
     // Save the activity and set next session's weight + rotation.
     function save() as Void {
+        closeAddon();
         var recap = _session != null ? recapText() : null;
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
@@ -595,13 +633,10 @@ class Workout {
         }
         if (mode == Program.MODE_HOME) {
             applyHomeProgress();
-            if (homeDone && homeIdx < Program.BANDS_A) {
-                Application.Storage.setValue("homeDone", count("homeDone") + 1);
-            } else if (homeDone && homeIdx < Program.DRILLS) {
-                Application.Storage.setValue("bandDone", count("bandDone") + 1);   // bands A / B alternate
-            }
+            if (homeDone) { Application.Storage.setValue("homeDone", count("homeDone") + 1); }
         }
         if (yogaDone) { Application.Storage.setValue("yogaDone", count("yogaDone") + 1); }
+        if (bandsDone) { Application.Storage.setValue("bandDone", count("bandDone") + 1); }   // bands A / B alternate
         if (mode == Program.MODE_WALK) {
             gpsOff();
             Application.Storage.deleteValue("walkRec");
