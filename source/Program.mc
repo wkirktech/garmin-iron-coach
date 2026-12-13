@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12h";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-12i";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -305,7 +305,8 @@ module Program {
          ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullVB", "Vest off, 5 s down, to failure", false, 56],
          ["Weighted Knee Raise", HT_SETS, 3, 8, 15, "wkr", "DB between feet, tuck pelvis", false, 54],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
-         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
+         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1],
+         ["Vest Push-ups", HT_SETS, 3, 8, 40, "pushV", "Vest on, chest to fist height", false, -1]],
         [["Back Extension", HT_SETS, 3, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
          ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false, -1],
          ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, 57],
@@ -318,7 +319,8 @@ module Program {
          ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullLB", "5 s down, to failure", false, 56],
          ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
-         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
+         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1],
+         ["Push-ups", HT_SETS, 3, 15, 0, "pushB", "Full range, body straight", false, -1]],
         // Maintenance (runner longevity, mini band). Jumping squats wait for the power block (Jan 1).
         [["Banded Knee Raise", HT_SETS, 2, 10, 0, "bkr", "Band at feet, stand tall, 10 / leg", false, 61],
          ["Band Side Shuffle", HT_SETS, 2, 10, 0, "bshuf", "Wide and low, 10 steps / way", false, 63],

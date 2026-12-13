@@ -173,18 +173,19 @@ function countsFor(items as Array, tops as Array<Number>) as Array<Number> {
 (:test)
 function homeLaddersAndRotation(logger as Logger) as Boolean {
     var vest = Program.HOME[0] as Array;   // pull-ups/dips 3-2-1 paired, negatives, HLR 3, plank 2 + 1
-    var v = Program.homeSteps(vest, countsFor(vest, [3, 3, 0, 8, 60, 0]));
+    var v = Program.homeSteps(vest, countsFor(vest, [3, 3, 0, 8, 60, 0, 8]));
     var bw = Program.HOME[2] as Array;     // 8-7-6-5-4 paired, negatives, HLR 3, plank 2 + 1
-    var b = Program.homeSteps(bw, countsFor(bw, [8, 8, 8, 0, 8, 60, 0]));
+    var b = Program.homeSteps(bw, countsFor(bw, [8, 8, 8, 0, 8, 60, 0, 15]));
     var legs = Program.HOME[1] as Array;
     var l = Program.homeSteps(legs, countsFor(legs, [10, 6, 8, 60, 0, 15]));
     var pull = vest[0] as Array;
     var pullBw = bw[0] as Array;
     // circuits: vest R1 = pull, dip, knee raise, plank; R3 ends with the plank burnout; negatives last
     // BW: 5 rounds, plank burnout in R5, then negatives. Legs: 3 rounds of 5, wall-sit burnout in R3.
-    return v.size() == 13 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 3 && v[3][0] == 4 && v[4][0] == 0 && v[4][1] == 2
-        && v[11][0] == 5 && v[11][2] == 3 && v[12][0] == 2 && v[12][2] == 4
-        && b.size() == 20 && b[2][0] == 2 && b[17][0] == 1 && b[17][1] == 5 && b[18][0] == 6 && b[19][0] == 3
+    // push-ups close each round, after the plank (never right after dips)
+    return v.size() == 16 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 3 && v[3][0] == 4 && v[4][0] == 6
+        && v[13][0] == 5 && v[13][2] == 3 && v[15][0] == 2 && v[15][2] == 4
+        && b.size() == 23 && b[5][0] == 7 && b[21][0] == 6 && b[22][0] == 3
         && l.size() == 15 && l[0][0] == 0 && l[1][0] == 1 && l[5][0] == 0 && l[13][0] == 4 && l[14][0] == 5
         && Program.homeRounds(legs, countsFor(legs, [10, 6, 8, 60, 0, 15])) == 3
         && Program.homeGoal(pull, 3, 1) == 3 && Program.homeGoal(pull, 3, 3) == 1
