@@ -167,33 +167,32 @@ class Workout {
 
     // Row 0 on Today: D1 > D2 > D3 > D4 > Yoga > Home A > Home B > D1.
     // Locked once recording starts outside a lift day (one sport per activity).
-    // Today row 0 order (user 12-12): D1-D4 > Walk > Vest Walk > Run Drills > Maintenance (bands A/B)
-    //   > Yoga > Home A Vest > Home B > Home A BW > D1
-    function cycleMode() as Void {
-        if (mode == Program.MODE_LIFT) {
-            if (strengthStarted || (isRecording() && day == 3)) { return; }
-            if (day < 3) { cycleDay(); return; }
-            if (isRecording()) { return; }
-            mode = Program.MODE_WALK;
-            walkVest = false;
-        } else if (isRecording()) {
-            return;
-        } else if (mode == Program.MODE_WALK && !walkVest) {
-            walkVest = true;
-        } else if (mode == Program.MODE_WALK) {
-            setHome(Program.DRILLS);
-        } else if (mode == Program.MODE_HOME && homeIdx == Program.DRILLS) {
-            setHome(Program.BANDS_A + count("bandDone") % 2);
-        } else if (mode == Program.MODE_HOME && homeIdx >= Program.BANDS_A) {
-            mode = Program.MODE_YOGA;
-        } else if (mode == Program.MODE_YOGA) {
-            setHome(0);
-        } else if (mode == Program.MODE_HOME && homeIdx < Program.BANDS_A - 1) {
-            setHome(homeIdx + 1);
-        } else {
-            mode = Program.MODE_LIFT;
-            cycleDay();
-        }
+    // ---- mode picker (ModeMenu: Strength / Walk / Yoga / Run Drills / Maintenance) ----
+
+    // Can't switch once a session is recording (or the strength block started).
+    function canPick() as Boolean {
+        return !isRecording() && !strengthStarted;
+    }
+
+    function pickLift(d as Number) as Void {
+        mode = Program.MODE_LIFT;
+        if (d == day) { return; }
+        day = (d + 3) % 4;
+        cycleDay();   // moves to d and resets the day's checks
+    }
+
+    function pickWalk(vest as Boolean) as Void {
+        mode = Program.MODE_WALK;
+        walkVest = vest;
+    }
+
+    function pickYoga() as Void {
+        mode = Program.MODE_YOGA;
+    }
+
+    // Maintenance: bands A / B alternate
+    function nextBands() as Number {
+        return Program.BANDS_A + count("bandDone") % 2;
     }
 
     function setHome(idx as Number) as Void {

@@ -48,7 +48,8 @@ def check_lists():
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "resources-media")
 SRC = os.path.join(ROOT, "source-media")
-FRAMES = 6
+FRAMES = 4                 # 6 made an 18 MB app; 4 keeps it ~13 MB (the yoga clips use 4 and look good)
+QUALITY = 80              # jpg quality of the frames (the compiler repacks them; app size follows frame count, not this)
 W, H = 180, 240            # fits inside the 390 px round screen with text above and below
 WIDE_W, WIDE_H, WIDE_FRAMES = 240, 180, 4   # moves with a crop box (yoga, wide videos)
 ICON_MOVE = 0              # launcher icon comes from this move's last frame
@@ -166,7 +167,7 @@ def main():
             ids = []
             for f, p in enumerate(row):
                 fn = f"it_{m}_{f}.jpg"
-                Image.open(p).convert("RGB").save(os.path.join(RES, "drawables", fn), quality=80)
+                Image.open(p).convert("RGB").save(os.path.join(RES, "drawables", fn), quality=QUALITY)
                 xml.append(f'    <bitmap id="It{m}_{f}" filename="{fn}" packingFormat="jpg" />')
                 ids.append(f"Rez.Drawables.It{m}_{f}")
             rows.append("[" + ", ".join(ids) + "]")

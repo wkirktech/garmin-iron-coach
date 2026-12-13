@@ -5,6 +5,8 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
+    const VERSION = "12-12e";   // shown in the mode menu title: bump with each build you install
+
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
     const KIND_BW  = 2;   // bodyweight: reps only

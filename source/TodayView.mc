@@ -38,7 +38,7 @@ class TodayView extends WatchUi.View {
             switch (walkRow(i)) {
                 case 10: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
                 case 11: return status.length() > 0 ? status : "Send test alert";
-                case 0: return "< " + w.modeName() + " >";
+                case 0: return w.modeName() + " >";
                 case 1: return w.mode == Program.MODE_YOGA ? "Yoga flow"
                     : (w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout");
                 case 2: return "Knee night " + Program.nightLetter(w.night);
@@ -46,7 +46,7 @@ class TodayView extends WatchUi.View {
             }
         }
         switch (i) {
-            case 0: return "< " + w.dayInfo()[:name] + " >";
+            case 0: return w.dayInfo()[:name] + " >";
             case 1: return w.home ? "Where: Home" : "Where: Gym";
             case 2: return "Warm-up";
             case 3:
@@ -155,8 +155,7 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
                 case 10: w.toggleSkipToday(); break;
                 case 11: sendTest(); break;
                 case 0:
-                    w.cycleMode();
-                    if (w.mode == Program.MODE_LIFT) { _v.cursor = 0; }
+                    if (w.canPick()) { ModeMenu.open(); }
                     break;
                 case 1:
                     if (w.mode == Program.MODE_YOGA) {
@@ -179,7 +178,7 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
             return true;
         }
         switch (_v.cursor) {
-            case 0: w.cycleMode(); break;
+            case 0: if (w.canPick()) { ModeMenu.open(); } break;
             case 1: w.toggleHome(); break;
             case 2:
                 var wv = new WarmupView();
