@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12k";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-13a";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -232,6 +232,7 @@ module Program {
     }
 
     // ---- yoga: one pose per screen, START = next pose ----
+    const YOGA_HOLD_S = 10;   // countdown per pose (user 12-13): an earlier START still advances but logs as skipped
     // Pose = [name, cue, media]
     const YOGA_POSES = [
         ["Child's Pose", "Knees wide, melt the heart", 27],

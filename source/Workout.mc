@@ -249,10 +249,11 @@ class Workout {
         return Program.YOGA_POSES[st[0] as Number] as Array;
     }
 
-    function yogaNext() as Void {
+    // held = seconds on the pose (hold_s): under YOGA_HOLD_S = skipped.
+    function yogaNext(held as Number) as Void {
         ensureRecording();
         var st = Program.YOGA_FLOW[yogaStep] as Array;
-        log(0, 0, 9, st[0] as Number, 0);
+        log(0, 0, 9, st[0] as Number, held);
         if (yogaStep + 1 >= Program.YOGA_FLOW.size()) {
             yogaDone = true;
         } else {

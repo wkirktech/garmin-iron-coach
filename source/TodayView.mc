@@ -197,7 +197,8 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
                 break;
             case TodayRows.R_YOGA:
                 if (w.mode == Program.MODE_WALK && w.isRecording()) { break; }
-                WatchUi.pushView(new YogaView(), new YogaDelegate(), WatchUi.SLIDE_LEFT);
+                var yv = new YogaView();
+                WatchUi.pushView(yv, new YogaDelegate(yv), WatchUi.SLIDE_LEFT);
                 break;
             case TodayRows.R_KNEE:
                 var kv = new KneeView();
