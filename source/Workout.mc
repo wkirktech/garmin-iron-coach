@@ -662,6 +662,22 @@ class Workout {
 
     // ---- Discord recap on save ----
 
+    // A lift day with no main lift is named by what was done ("Knee night C", "Aux + Bands").
+    function recapName() as String {
+        if (mode != Program.MODE_LIFT || strengthStarted) { return modeName(); }
+        var parts = [] as Array<String>;
+        if (auxStep > 0 || auxDone) { parts.add("Aux"); }
+        if (drillsDone) { parts.add("Run Drills"); }
+        if (bandsDone) { parts.add("Bands"); }
+        var knee = kneeDone;
+        for (var i = 0; i < kneeTicks.size(); i++) { if (kneeTicks[i]) { knee = true; } }
+        if (knee) { parts.add("Knee night " + Program.nightLetter(night)); }
+        if (parts.size() == 0) { return modeName(); }
+        var out = parts[0];
+        for (var i = 1; i < parts.size(); i++) { out += " + " + parts[i]; }
+        return out;
+    }
+
     // Built before the session stops (the activity info is still live).
     function recapText() as String {
         var info = Activity.getActivityInfo();
@@ -672,12 +688,13 @@ class Workout {
             return Program.recapWalk(modeName(), walkSteps.toNumber(), walkSec, hr, day,
                 Steps.nextText(day, walkSpm(), vestMinutesNow()));
         }
-        return Program.recapSets(modeName(), sec, hr, _setCount, _repTotal, _topLb,
+        return Program.recapSets(recapName(), sec, hr, _setCount, _repTotal, _topLb,
             mode == Program.MODE_YOGA ? "poses" : "sets");
     }
 
-    // Queue it for the background check first (it retries for 20 min if the phone is out of reach),
-    // then try to send right away.
+    // Queue only: the background check (every 5 min) is the one sender, and it retries for 20 min
+    // if the phone is out of reach. Sending here too posted every recap twice (12-12): the app
+    // closed before the send confirmed, so the queued copy went out again.
     function sendRecap(msg as String) as Void {
         if (!StepSender.configured()) { return; }
         var st = StepStore.load();
@@ -685,16 +702,6 @@ class Workout {
 " + msg : msg;
         st["qt"] = StepStore.context()["min"];
         StepStore.save(st);
-        StepSender.send(st["q"] as String, method(:onRecapSent));
-    }
-
-    function onRecapSent(code as Number, data as Dictionary or String or Null) as Void {
-        if (code == 200 || code == 204) {
-            var st = StepStore.load();
-            st.remove("q");
-            st.remove("qt");
-            StepStore.save(st);
-        }
     }
 
     function discard() as Void {

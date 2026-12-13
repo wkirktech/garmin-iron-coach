@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-12j";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-12k";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -105,7 +105,7 @@ module Program {
          ["Reverse Step-down", "2x8 / leg, slow", 6, ""],
          ["Tib Raises", "2x12", 18, ""],
          ["Wall Calf Raise", "2x12 / leg", 19, ""],
-         ["Bent-Knee Calf", "2x10", 20, ""],
+         ["Banded Mini Squat", "2x10, knees out", 71, ""],
          ROLL]
     ];
     // Advanced: after 2 weeks with no knee pain.
@@ -127,7 +127,7 @@ module Program {
          ["Nordic Curl", "2x4, slow", 15, ""],
          ["Tib Raises", "2x12", 18, ""],
          ["Wall Calf Raise", "2x12 / leg", 19, ""],
-         ["Bent-Knee Calf", "2x10", 20, ""],
+         ["Banded Mini Squat", "2x10, knees out", 71, ""],
          ROLL]
     ];
     const KNEE_EPOCH_DAY = 20797;   // 2026-12-10 = night A
