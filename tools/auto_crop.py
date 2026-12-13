@@ -8,7 +8,9 @@ python tools/auto_crop.py --dir <videos> [--id <video id>] [--write] [--sheet ou
   Without --write it only prints the boxes; --write updates the crop boxes in moves_local.py.
   --json saves the boxes for tools/crop_review.py (check + fix them by hand, no tokens).
   --sheet saves a before/after picture (old box red, new box green) to check in one look.
-Needs ffmpeg + numpy + Pillow. No ML models.
+Uses the MediaPipe pose model in tools/models/ when present (python -m pip install mediapipe; model:
+  storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task),
+  else the background method. Needs ffmpeg + numpy + Pillow.
 """
 import argparse, glob, os, re, subprocess, sys
 import numpy as np
@@ -60,6 +62,39 @@ def shot_background(path, a, b, ref, dur):
     return (np.median(np.stack(same), axis=0) if len(same) >= 6 else None), len(same)
 
 
+MODEL = os.path.join(HERE, "models", "pose_landmarker_lite.task")
+PW, PH = 640, 360          # pose detection size
+_pose = None
+
+
+def pose_box(path, a, b, n=8):
+    """(x, y, w, h) fractions around every body landmark the pose model sees across n frames, or None."""
+    global _pose
+    import mediapipe as mp
+    from mediapipe.tasks.python import BaseOptions, vision
+    if _pose is None:
+        _pose = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=MODEL), min_pose_detection_confidence=0.3))
+    xs, ys = [], []
+    for t in np.linspace(a, b, n):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
+                              "-vf", f"scale={PW}:{PH}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             capture_output=True).stdout
+        if len(raw) != PW * PH * 3:
+            continue
+        img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.frombuffer(raw, np.uint8).reshape(PH, PW, 3).copy())
+        res = _pose.detect(img)
+        for lms in res.pose_landmarks:
+            for lm in lms:
+                if (lm.visibility or 0) > 0.3 and -0.1 < lm.x < 1.1 and -0.1 < lm.y < 1.1:
+                    xs.append(lm.x); ys.append(lm.y)
+    if len(xs) < 10:
+        return None
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    y0 -= 0.06                    # landmarks stop at the eyes: room for the top of the head
+    return x0, y0, x1 - x0, y1 - y0
+
+
 def person_box(bg, clip):
     """(x, y, w, h) fractions of the moving/different region over the clip's frames."""
     mask = np.zeros((SH, SW), bool)
@@ -98,6 +133,15 @@ def fit_box(b):
     return tuple(round(float(v), 3) for v in (x, y, w, h))
 
 
+def draw(clip, old, nb):
+    im = Image.fromarray(np.min(np.stack(clip), axis=0).astype(np.uint8)).convert("RGB")
+    dr = ImageDraw.Draw(im)
+    for box, col in ((old, "red"), (nb, "lime")):
+        x, y, w, h = box
+        dr.rectangle([x * SW, y * SH, (x + w) * SW - 1, (y + h) * SH - 1], outline=col, width=2)
+    return im
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", action="append", required=True)
@@ -119,6 +163,15 @@ def main():
         if not path:
             print(f"#{i} {r[0]}: video not found"); continue
         clip = frames(path, r[2], r[3], 6)
+        if os.path.exists(MODEL):
+            pb = pose_box(path, r[2], r[3])
+            if pb:
+                nb = fit_box(pb)
+                new[i] = nb
+                print(f"#{i} {r[0]}: {r[5]} -> {nb} (pose)")
+                if a.sheet:
+                    thumbs.append(draw(clip, r[5], nb))
+                continue
         bg, n = shot_background(path, r[2], r[3], clip[len(clip) // 2], durs[r[1]])
         if bg is None:
             print(f"#{i} {r[0]}: only {n} same-shot frames, kept"); continue
@@ -129,12 +182,7 @@ def main():
         new[i] = nb
         print(f"#{i} {r[0]}: {r[5]} -> {nb}")
         if a.sheet:
-            im = Image.fromarray(clip[len(clip) // 2].astype(np.uint8)).convert("RGB")
-            dr = ImageDraw.Draw(im)
-            for box, col in ((r[5], "red"), (nb, "lime")):
-                x, y, w, h = box
-                dr.rectangle([x * SW, y * SH, (x + w) * SW - 1, (y + h) * SH - 1], outline=col, width=2)
-            thumbs.append(im)
+            thumbs.append(draw(clip, r[5], nb))
     if a.sheet and thumbs:
         cols = 5
         sheet = Image.new("RGB", (cols * SW, ((len(thumbs) + cols - 1) // cols) * SH))
