@@ -396,3 +396,15 @@ function vestBoostGrades(logger as Logger) as Boolean {
     bad += expect(Steps.nextText(8000, 100, 30).equals("A 10k in 20m"), "boosted next text", logger);
     return bad == 0;
 }
+
+(:test)
+function recapTexts(logger as Logger) as Boolean {
+    var bad = 0;
+    var w = Program.recapWalk("Walk", 1805, 960, 89, 7641, "C 10k in 22m");
+    bad += expect(w.equals("Walk saved: 1,805 steps in 16m (112 spm), HR 89. Today 7,641 steps, C 10k in 22m."), "walk recap: " + w, logger);
+    var h = Program.recapSets("Home B", 1449, 92, 14, 112, 60, "sets");
+    bad += expect(h.equals("Home B saved: 24m, 14 sets, 112 reps, top 60 lb, HR 92."), "home recap: " + h, logger);
+    var y = Program.recapSets("Yoga", 4800, 0, 25, 0, 0, "poses");
+    bad += expect(y.equals("Yoga saved: 1:20, 25 poses."), "yoga recap: " + y, logger);
+    return bad == 0;
+}

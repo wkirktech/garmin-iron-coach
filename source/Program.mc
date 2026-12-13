@@ -362,4 +362,31 @@ module Program {
     function nextHold(target as Number, burnout as Number) as Number {
         return burnout >= target + 30 ? target + 10 : target;
     }
+
+    // ---- Discord recaps (sent when a session is saved) ----
+
+    // 990 -> "16m", 4800 -> "1:20"
+    function fmtDur(sec as Number) as String {
+        var m = (sec + 30) / 60;
+        return m < 60 ? m + "m" : (m / 60) + ":" + (m % 60).format("%02d");
+    }
+
+    // "Walk saved: 1,805 steps in 16m (113 spm), HR 89. Today 7,641 steps, C 10k in 22m."
+    function recapWalk(name as String, steps as Number, sec as Number, hr as Number,
+            daySteps as Number, next as String) as String {
+        var t = name + " saved: " + Steps.fmtSteps(steps) + " steps in " + fmtDur(sec);
+        if (sec >= 60) { t += " (" + (steps * 60 / sec) + " spm)"; }
+        if (hr > 0) { t += ", HR " + hr; }
+        return t + ". Today " + Steps.fmtSteps(daySteps) + " steps, " + next + ".";
+    }
+
+    // "Home B saved: 24m, 14 sets, 112 reps, top 60 lb, HR 92."  (yoga: unit "poses", no reps)
+    function recapSets(name as String, sec as Number, hr as Number, sets as Number,
+            reps as Number, topLb as Number, unit as String) as String {
+        var t = name + " saved: " + fmtDur(sec) + ", " + sets + " " + unit;
+        if (reps > 0) { t += ", " + reps + " reps"; }
+        if (topLb > 0) { t += ", top " + topLb + " lb"; }
+        if (hr > 0) { t += ", HR " + hr; }
+        return t + ".";
+    }
 }

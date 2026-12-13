@@ -76,6 +76,8 @@ class Workout {
     private var _amStart as Number = 0;     // daily steps when the walk started
     private var _lastTimer as Number = 0;
     private var _setCount as Number = 0;
+    private var _repTotal as Number = 0;    // for the Discord recap
+    private var _topLb as Number = 0;
 
     function initialize() {
         var done = doneCount();
@@ -544,6 +546,8 @@ class Workout {
         (_fKind as FitContributor.Field).setData(kind);
         _setCount += 1;
         (_fCount as FitContributor.Field).setData(_setCount);
+        _repTotal += reps;
+        if (weight > _topLb) { _topLb = weight; }
     }
 
     function flags() as Number {
@@ -554,6 +558,7 @@ class Workout {
 
     // Save the activity and set next session's weight + rotation.
     function save() as Void {
+        var recap = _session != null ? recapText() : null;
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
             (_fDay as FitContributor.Field).setData(day + 1);
@@ -590,6 +595,44 @@ class Workout {
             Application.Storage.setValue(weightKey(),
                 Program.nextBase(baseWeight(), step, week, lowest, allHit));
             Application.Storage.setValue("done", doneCount() + 1);
+        }
+        if (recap != null) { sendRecap(recap); }
+    }
+
+    // ---- Discord recap on save ----
+
+    // Built before the session stops (the activity info is still live).
+    function recapText() as String {
+        var info = Activity.getActivityInfo();
+        var hr = (info != null && info.averageHeartRate != null) ? info.averageHeartRate as Number : 0;
+        var sec = (info != null && info.timerTime != null) ? (info.timerTime as Number) / 1000 : 0;
+        if (mode == Program.MODE_WALK) {
+            var day = dailySteps();
+            return Program.recapWalk(modeName(), walkSteps.toNumber(), walkSec, hr, day,
+                Steps.nextText(day, walkSpm(), vestMinutesNow()));
+        }
+        return Program.recapSets(modeName(), sec, hr, _setCount, _repTotal, _topLb,
+            mode == Program.MODE_YOGA ? "poses" : "sets");
+    }
+
+    // Queue it for the background check first (it retries for 20 min if the phone is out of reach),
+    // then try to send right away.
+    function sendRecap(msg as String) as Void {
+        if (!StepSender.configured()) { return; }
+        var st = StepStore.load();
+        st["q"] = st["q"] instanceof String ? (st["q"] as String) + "
+" + msg : msg;
+        st["qt"] = StepStore.context()["min"];
+        StepStore.save(st);
+        StepSender.send(st["q"] as String, method(:onRecapSent));
+    }
+
+    function onRecapSent(code as Number, data as Dictionary or String or Null) as Void {
+        if (code == 200 || code == 204) {
+            var st = StepStore.load();
+            st.remove("q");
+            st.remove("qt");
+            StepStore.save(st);
         }
     }
 
