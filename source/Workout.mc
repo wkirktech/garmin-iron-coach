@@ -34,7 +34,7 @@ class Workout {
     var lowestWork as Number = 9999;
     var allHit as Boolean = true;
 
-    var auxStep as Number = 0;   // pair * 6 + round * 2 + exercise
+    var auxStep as Number = 0;   // round * moves + move
     const AUX_ROUNDS = 3;
 
     var today as Number;
@@ -50,6 +50,7 @@ class Workout {
     var homeStep as Number = 0;
     var homeDone as Boolean = false;
     var homeSteps as Array<Array<Number> > = [] as Array<Array<Number> >;
+    var homeRoundCount as Number = 1;
     private var _miss as Dictionary = {};   // lift key -> true when a set came up short
     private var _burn as Dictionary = {};   // burnout key -> reps or seconds logged today
     private var _done as Dictionary = {};   // item key -> sets logged today
@@ -235,6 +236,7 @@ class Workout {
             counts.add(Program.homeSetCount(it, homeTarget(it)));
         }
         homeSteps = Program.homeSteps(items, counts);
+        homeRoundCount = Program.homeRounds(items, counts);
         homeStep = 0;
         homeDone = false;
         _miss = {};
@@ -254,6 +256,11 @@ class Workout {
 
     function homeSetNo() as Number {
         return homeSteps[homeStep][1];
+    }
+
+    // Circuit round of the current step (rounds + 1 = the finisher).
+    function homeRound() as Number {
+        return homeSteps[homeStep][2];
     }
 
     // Reps (sets) or seconds (holds) for an item, after progression.
@@ -464,20 +471,23 @@ class Workout {
         return n;
     }
 
-    // ---- aux circuit: 2 pairs x 3 rounds, no rest timer ----
+    // ---- aux circuit: every move once per round, 3 rounds, no rest timer (user 12-12) ----
 
     function auxTotal() as Number {
-        return (auxPairs().size() / 2) * AUX_ROUNDS * 2;
+        return auxPairs().size() * AUX_ROUNDS;
     }
 
     function auxCurrent() as Array {
-        var pair = auxStep / (AUX_ROUNDS * 2);
-        var ex = auxStep % 2;
-        return auxPairs()[pair * 2 + ex] as Array;
+        return auxPairs()[auxStep % auxPairs().size()] as Array;
+    }
+
+    // the move after this one (wraps into the next round)
+    function auxNextMove() as Array {
+        return auxPairs()[(auxStep + 1) % auxPairs().size()] as Array;
     }
 
     function auxRound() as Number {
-        return (auxStep % (AUX_ROUNDS * 2)) / 2 + 1;
+        return auxStep / auxPairs().size() + 1;
     }
 
     function auxNext() as Void {

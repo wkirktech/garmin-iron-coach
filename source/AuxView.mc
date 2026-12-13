@@ -22,9 +22,8 @@ class AuxView extends WatchUi.View {
             Ui.center(dc, 195, Graphics.FONT_MEDIUM, "Aux done", Ui.GREEN);
             return;
         }
-        var pair = w.auxStep / 6;
         var ex = w.auxCurrent();
-        var head = "AUX " + (pair == 0 ? "A" : "B") + "  ·  Round " + w.auxRound() + "/3";
+        var head = "AUX CIRCUIT  ·  Round " + w.auxRound() + "/" + (w.auxTotal() / w.auxPairs().size());
         var media = ex[2] as Number;
         if (media >= 0) {
             Ui.center(dc, 38, Graphics.FONT_XTINY, head, Ui.GREEN);
@@ -35,8 +34,9 @@ class AuxView extends WatchUi.View {
             Ui.center(dc, 70, Graphics.FONT_XTINY, head, Ui.GREEN);
             Ui.center(dc, 165, Graphics.FONT_MEDIUM, ex[0] as String, Ui.WHITE);
             Ui.center(dc, 225, Graphics.FONT_LARGE, ex[1] as String, Ui.WHITE);
-            var other = w.auxPairs()[pair * 2 + (1 - w.auxStep % 2)] as Array;
-            Ui.center(dc, 290, Graphics.FONT_XTINY, (w.auxStep % 2 == 0 ? "then " : "after: ") + other[0], Ui.GREY);
+            if (w.auxStep + 1 < w.auxTotal()) {
+                Ui.center(dc, 290, Graphics.FONT_XTINY, "then " + w.auxNextMove()[0], Ui.GREY);
+            }
         }
         Ui.dots(dc, 374, w.auxTotal(), w.auxStep, null);
     }

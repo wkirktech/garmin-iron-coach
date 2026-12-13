@@ -180,8 +180,13 @@ function homeLaddersAndRotation(logger as Logger) as Boolean {
     var l = Program.homeSteps(legs, countsFor(legs, [10, 6, 8, 60, 0, 15]));
     var pull = vest[0] as Array;
     var pullBw = bw[0] as Array;
-    return v.size() == 13 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 0 && v[2][1] == 2 && v[6][0] == 2
-        && b.size() == 17 && b[9][0] == 1 && b[9][1] == 5 && b[10][0] == 2 && l.size() == 14
+    // circuits: vest R1 = pull, dip, knee raise, plank; R3 ends with the plank burnout; negatives last
+    // BW: 5 rounds, plank burnout in R5, then negatives. Legs: 3 rounds of 5, wall-sit burnout in R3.
+    return v.size() == 13 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 3 && v[3][0] == 4 && v[4][0] == 0 && v[4][1] == 2
+        && v[11][0] == 5 && v[11][2] == 3 && v[12][0] == 2 && v[12][2] == 4
+        && b.size() == 17 && b[14][0] == 1 && b[14][1] == 5 && b[15][0] == 5 && b[16][0] == 2
+        && l.size() == 15 && l[0][0] == 0 && l[1][0] == 1 && l[5][0] == 0 && l[13][0] == 4 && l[14][0] == 5
+        && Program.homeRounds(legs, countsFor(legs, [10, 6, 8, 60, 0, 15])) == 3
         && Program.homeGoal(pull, 3, 1) == 3 && Program.homeGoal(pull, 3, 3) == 1
         && Program.homeGoal(pullBw, 8, 5) == 4
         && Program.nextLadderTop(pull, 3, true) == 4 && Program.nextLadderTop(pull, 5, true) == 5

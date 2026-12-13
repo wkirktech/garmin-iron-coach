@@ -296,7 +296,7 @@ module Program {
          ["Weighted Knee Raise", HT_SETS, 3, 8, 15, "wkr", "DB between feet, tuck pelvis", false, 54],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
-        [["Back Extension", HT_SETS, 2, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
+        [["Back Extension", HT_SETS, 3, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
          ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false, -1],
          ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, -1],
          ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
@@ -332,25 +332,39 @@ module Program {
         return (allHit && top < LADDER_MAX_TOP) ? top + 1 : top;
     }
 
-    // Step list [item, set number]. counts = sets per item today. Paired items alternate set by set.
+    // Step list [item, set number, round]: a circuit (user 12-12). Each round does one set of every
+    // item in list order, so muscle groups alternate. Rounds = the most sets any item has; an item
+    // with fewer sets drops out of the later rounds. A hold-to-failure (HT_HOLDMAX) takes its slot in
+    // the LAST round (Home B: round 3's wall sit is the burnout). Max-rep finishers (HT_BURN, the
+    // negatives) come after the last round. No rest timer between moves or rounds.
     function homeSteps(items as Array, counts as Array<Number>) as Array<Array<Number> > {
+        var rounds = homeRounds(items, counts);
         var out = [] as Array<Array<Number> >;
-        var i = 0;
-        while (i < items.size()) {
-            var a = items[i] as Array;
-            if ((a[7] as Boolean) && i + 1 < items.size()) {
-                var n = counts[i] > counts[i + 1] ? counts[i] : counts[i + 1];
-                for (var s = 1; s <= n; s++) {
-                    if (s <= counts[i]) { out.add([i, s]); }
-                    if (s <= counts[i + 1]) { out.add([i + 1, s]); }
+        for (var r = 1; r <= rounds; r++) {
+            for (var i = 0; i < items.size(); i++) {
+                var t = (items[i] as Array)[1] as Number;
+                if (t == HT_BURN || counts[i] <= 0) { continue; }
+                if (t == HT_HOLDMAX) {
+                    if (r == rounds) { out.add([i, 1, r]); }
+                } else if (r <= counts[i]) {
+                    out.add([i, r, r]);
                 }
-                i += 2;
-            } else {
-                for (var s = 1; s <= counts[i]; s++) { out.add([i, s]); }
-                i += 1;
             }
         }
+        for (var i = 0; i < items.size(); i++) {
+            if (((items[i] as Array)[1] as Number) != HT_BURN) { continue; }
+            for (var s = 1; s <= counts[i]; s++) { out.add([i, s, rounds + 1]); }
+        }
         return out;
+    }
+
+    function homeRounds(items as Array, counts as Array<Number>) as Number {
+        var rounds = 1;
+        for (var i = 0; i < items.size(); i++) {
+            var t = (items[i] as Array)[1] as Number;
+            if (t != HT_BURN && t != HT_HOLDMAX && counts[i] > rounds) { rounds = counts[i]; }
+        }
+        return rounds;
     }
 
     // 5x5 -> 5x6 -> 5x7 -> 5x8: +1 rep when every set was hit and the burnout reached 10.
