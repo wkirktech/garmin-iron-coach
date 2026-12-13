@@ -175,7 +175,7 @@ function homeLaddersAndRotation(logger as Logger) as Boolean {
     var vest = Program.HOME[0] as Array;   // pull-ups/dips 3-2-1 paired, negatives, HLR 3, plank 2 + 1
     var v = Program.homeSteps(vest, countsFor(vest, [3, 3, 0, 8, 60, 0]));
     var bw = Program.HOME[2] as Array;     // 8-7-6-5-4 paired, negatives, HLR 3, plank 2 + 1
-    var b = Program.homeSteps(bw, countsFor(bw, [8, 8, 0, 8, 60, 0]));
+    var b = Program.homeSteps(bw, countsFor(bw, [8, 8, 8, 0, 8, 60, 0]));
     var legs = Program.HOME[1] as Array;
     var l = Program.homeSteps(legs, countsFor(legs, [10, 6, 8, 60, 0, 15]));
     var pull = vest[0] as Array;
@@ -184,7 +184,7 @@ function homeLaddersAndRotation(logger as Logger) as Boolean {
     // BW: 5 rounds, plank burnout in R5, then negatives. Legs: 3 rounds of 5, wall-sit burnout in R3.
     return v.size() == 13 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 3 && v[3][0] == 4 && v[4][0] == 0 && v[4][1] == 2
         && v[11][0] == 5 && v[11][2] == 3 && v[12][0] == 2 && v[12][2] == 4
-        && b.size() == 17 && b[14][0] == 1 && b[14][1] == 5 && b[15][0] == 5 && b[16][0] == 2
+        && b.size() == 20 && b[2][0] == 2 && b[17][0] == 1 && b[17][1] == 5 && b[18][0] == 6 && b[19][0] == 3
         && l.size() == 15 && l[0][0] == 0 && l[1][0] == 1 && l[5][0] == 0 && l[13][0] == 4 && l[14][0] == 5
         && Program.homeRounds(legs, countsFor(legs, [10, 6, 8, 60, 0, 15])) == 3
         && Program.homeGoal(pull, 3, 1) == 3 && Program.homeGoal(pull, 3, 3) == 1
@@ -432,5 +432,20 @@ function stepCheckIgnoresBadReadings(logger as Logger) as Boolean {
     // a fresh state with a 0 reading in the evening says nothing
     var st2 = {};
     bad += expect(isNone(Steps.check(st2, ctxAt(1080, 0))), "fresh 0 at 6 PM ignored", logger);
+    return bad == 0;
+}
+
+(:test)
+function auxAlternates(logger as Logger) as Boolean {
+    var bad = 0;
+    var first = Program.auxFor(1, 1);       // D2, first time through
+    var second = Program.auxFor(1, 5);      // D2, next time
+    bad += expect(((first[0] as Array)[0] as String).equals("SL Deadlift (slow)"), "D2 KB first", logger);
+    bad += expect(((second[0] as Array)[0] as String).equals("SL Deadlift (bar)"), "D2 bar next", logger);
+    bad += expect(((second[1] as Array)[0] as String).equals("Two-Arm Row"), "rest unchanged", logger);
+    bad += expect(((Program.auxFor(2, 6)[2] as Array)[0] as String).equals("Box Squat (explode)"), "D3 box squat", logger);
+    bad += expect(((Program.auxFor(3, 7)[0] as Array)[0] as String).equals("OH Reverse Lunge"), "D4 OH lunge", logger);
+    bad += expect(((Program.auxFor(0, 4)[0] as Array)[0] as String).equals("KB Top Press"), "D1 no alt", logger);
+    bad += expect(((Program.DAYS[1] as Dictionary)[:aux] as Array)[0] != second[0], "base list untouched", logger);
     return bad == 0;
 }

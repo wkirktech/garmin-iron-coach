@@ -13,6 +13,7 @@ module Program {
     const REST_SECS = 120;   // rest after working sets only
 
     // Each day: name, gym lift, home lift, warm-up moves, aux pairs, finisher.
+    // :alt (optional) = [aux index, name, target, media]: swapped in every other time the day comes up.
     // Lift = [name, kind, start weight, reps, step (+lb per completed session), note]
     // Aux  = [name, target, media]
     const DAYS = [
@@ -36,6 +37,7 @@ module Program {
                       "Prone IYTO", "Dowel scap lift + squeeze"],
             :aux  => [["SL Deadlift (slow)", "6 / leg", 25], ["Two-Arm Row", "10", -1],
                       ["Hip Thrusts", "10", -1], ["SL Stair Steps", "8 / leg", -1]],
+            :alt  => [[0, "SL Deadlift (bar)", "6 / leg", 57]],
             :fin  => "Hip thrusts 10, KB windmill 8, hurricane press 8"
         },
         {
@@ -47,6 +49,7 @@ module Program {
                       "Thoracic glides, back rolls", "Windmills"],
             :aux  => [["Reverse Step-down", "8 / leg", 6], ["Pull-ups", "5-8", 52],
                       ["Suitcase Carry", "40 m / side", -1], ["Toes to Bar", "8", -1]],
+            :alt  => [[2, "Box Squat (explode)", "5, fast up", 58]],
             :fin  => "Stairs 10 min or run 1-2 mi"
         },
         {
@@ -58,6 +61,7 @@ module Program {
                       "Prone IYTO", "Split stance Palloff press"],
             :aux  => [["Bulgarian Split Squat", "8 / leg", 26], ["Low Row", "10", -1],
                       ["Farmers Carry", "40 m", -1], ["2-Arm KB Swings", "15", -1]],
+            :alt  => [[0, "OH Reverse Lunge", "8 / leg", 59]],
             :fin  => "Easy bike 15 min or mobility 5 min"
         }
     ];
@@ -298,12 +302,13 @@ module Program {
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
         [["Back Extension", HT_SETS, 3, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
          ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false, -1],
-         ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, -1],
+         ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, 57],
          ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
          ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false, -1],
          ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false, -1]],
         [["Pull-ups", HT_LADDER, 5, 8, 0, "pullL", "8-7-6-5-4, dips between", true, 52],
          ["Dips", HT_LADDER, 5, 8, 0, "dipL", "8-7-6-5-4, full lockout", false, -1],
+         ["OH Reverse Lunge", HT_SETS, 3, 8, 25, "ohl", "DB/KB overhead, 8 / leg", false, 59],
          ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullLB", "5 s down, to failure", false, 56],
          ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
@@ -402,5 +407,22 @@ module Program {
         if (topLb > 0) { t += ", top " + topLb + " lb"; }
         if (hr > 0) { t += ", HR " + hr; }
         return t + ".";
+    }
+
+    // Aux for lift day d. A day's :alt moves replace theirs every other time the day comes up
+    // (done = completed strength sessions; days rotate D1-D4, so done / 4 = times through).
+    function auxFor(d as Number, done as Number) as Array {
+        var day = DAYS[d] as Dictionary;
+        var aux = day[:aux] as Array;
+        var alt = day[:alt];
+        if (alt == null || (done / 4) % 2 == 0) { return aux; }
+        var out = [] as Array;
+        for (var i = 0; i < aux.size(); i++) { out.add(aux[i]); }
+        var alts = alt as Array;
+        for (var i = 0; i < alts.size(); i++) {
+            var a = alts[i] as Array;
+            out[a[0] as Number] = [a[1], a[2], a[3]];
+        }
+        return out;
     }
 }

@@ -68,4 +68,7 @@ MOVES = [
     ("Weighted knee raise", None, 0, 0, 0.5),               # 54
     ("Weighted pull-up", None, 0, 0, 0.5),                  # 55
     ("Negative pull-up", None, 0, 0, 0.5),                  # 56
+    ("SL deadlift bar", None, 0, 0, 0.5),                   # 57
+    ("Box squat explode", None, 0, 0, 0.5),                 # 58
+    ("OH reverse lunge", None, 0, 0, 0.5),                  # 59
 ]

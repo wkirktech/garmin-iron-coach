@@ -114,7 +114,7 @@ class Workout {
     }
 
     function auxPairs() as Array {
-        return dayInfo()[:aux] as Array;
+        return Program.auxFor(day, doneCount());
     }
 
     function kneeMoves() as Array {
