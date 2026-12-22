@@ -27,7 +27,8 @@ class Workout {
     var warmTicks as Array<Boolean> = [] as Array<Boolean>;
     var kneeTicks as Array<Boolean> = [] as Array<Boolean>;
 
-    // Strength block: [weight, reps, isWork(0/1)], built when the block starts.
+    // Strength block: [weight, reps, type], built when the block starts.
+    // type: 0 warm-up, 1 working, 2 pyramid (bonus drop sets after the working sets, user 12-22).
     var sets as Array<Array<Number> > = [] as Array<Array<Number> >;
     var setIdx as Number = 0;
     var strengthStarted as Boolean = false;
@@ -249,11 +250,10 @@ class Workout {
         return Program.YOGA_POSES[st[0] as Number] as Array;
     }
 
-    // held = seconds on the pose (hold_s): under YOGA_HOLD_S = skipped.
-    function yogaNext(held as Number) as Void {
+    // Poses are a guide only (user 12-22): nothing is logged per pose, the activity's
+    // start/stop time is the record. The recording starts when the yoga screen opens.
+    function yogaNext() as Void {
         ensureRecording();
-        var st = Program.YOGA_FLOW[yogaStep] as Array;
-        log(0, 0, 9, st[0] as Number, held);
         if (yogaStep + 1 >= Program.YOGA_FLOW.size()) {
             yogaDone = true;
         } else {
@@ -448,6 +448,10 @@ class Workout {
         for (var i = 0; i < Program.WORK_SETS; i++) {
             sets.add([work, reps, 1]);
         }
+        var pyr = Program.pyramidSets(liftKind(), work, reps);
+        for (var i = 0; i < pyr.size(); i++) {
+            sets.add([pyr[i][0], pyr[i][1], 2]);
+        }
         setIdx = 0;
     }
 
@@ -461,12 +465,12 @@ class Workout {
         if (s == null || liftKind() == Program.KIND_BW) { return; }
         var w = s[0] + delta;
         if (w < 0) { w = 0; }
-        if (s[2] == 0) {
+        if (s[2] != 1) {
             s[0] = w;
             return;
         }
         for (var i = setIdx; i < sets.size(); i++) {
-            sets[i][0] = w;
+            if (sets[i][2] == 1) { sets[i][0] = w; }
         }
     }
 
@@ -477,74 +481,148 @@ class Workout {
         s[1] = r < 1 ? 1 : r;
     }
 
-    // Returns true when this was a working set with more working sets after it (rest time).
+    // Returns true when the next set is a working set (rest time). The strength block counts as
+    // done (progression set) after the last working set; the pyramid that follows is bonus.
     function completeSet() as Boolean {
         var s = currentSet();
         if (s == null) { return false; }
         ensureRecording();
-        lap(s[0], s[1], s[2] == 1 ? 1 : 0);
+        lap(s[0], s[1], s[2] == 1 ? 1 : (s[2] == 2 ? 13 : 0));
         if (s[2] == 1) {
             if (s[0] < lowestWork) { lowestWork = s[0]; }
             if (s[1] < liftReps()) { allHit = false; }
         }
         setIdx += 1;
-        if (setIdx >= sets.size()) {
+        if (setIdx >= sets.size() || sets[setIdx][2] == 2) {
             strengthDone = true;
-            return false;
         }
-        return s[2] == 1;
+        return setIdx < sets.size() && sets[setIdx][2] == 1 && s[2] == 1;
     }
 
-    function workSetNumber() as Number {
+    // BACK on a pyramid set: skip the rest of the pyramid.
+    function endPyramid() as Void {
+        if (strengthDone) { setIdx = sets.size(); }
+    }
+
+    function inPyramid() as Boolean {
+        var s = currentSet();
+        return s != null && s[2] == 2;
+    }
+
+    // Sets of a type up to and including the current one (upTo) or in the whole block.
+    function typeCount(type as Number, upTo as Boolean) as Number {
         var n = 0;
-        for (var i = 0; i <= setIdx && i < sets.size(); i++) {
-            if (sets[i][2] == 1) { n += 1; }
+        var end = upTo ? setIdx + 1 : sets.size();
+        for (var i = 0; i < end && i < sets.size(); i++) {
+            if (sets[i][2] == type) { n += 1; }
         }
         return n;
     }
 
-    function warmSetNumber() as Number {
-        var n = 0;
-        for (var i = 0; i <= setIdx && i < sets.size(); i++) {
-            if (sets[i][2] == 0) { n += 1; }
-        }
-        return n;
-    }
+    function workSetNumber() as Number { return typeCount(1, true); }
+    function warmSetNumber() as Number { return typeCount(0, true); }
+    function warmSetCount() as Number { return typeCount(0, false); }
 
-    function warmSetCount() as Number {
-        var n = 0;
-        for (var i = 0; i < sets.size(); i++) {
-            if (sets[i][2] == 0) { n += 1; }
-        }
-        return n;
-    }
-
-    // ---- aux circuit: every move once per round, 3 rounds, no rest timer (user 12-12) ----
+    // ---- aux in pairs: moves 1+2 for 3 rounds, then 3+4 (user 12-22), no rest timer ----
 
     function auxTotal() as Number {
         return auxPairs().size() * AUX_ROUNDS;
     }
 
+    function auxSlot(step as Number) as Array<Number> {
+        return Program.auxSlot(step, auxPairs().size(), AUX_ROUNDS);
+    }
+
     function auxCurrent() as Array {
-        return auxPairs()[auxStep % auxPairs().size()] as Array;
+        return auxPairs()[auxSlot(auxStep)[0]] as Array;
     }
 
-    // the move after this one (wraps into the next round)
     function auxNextMove() as Array {
-        return auxPairs()[(auxStep + 1) % auxPairs().size()] as Array;
+        return auxPairs()[auxSlot(auxStep + 1)[0]] as Array;
     }
 
-    function auxRound() as Number {
-        return auxStep / auxPairs().size() + 1;
+    function auxRound() as Number { return auxSlot(auxStep)[1]; }
+    function auxPair() as Number { return auxSlot(auxStep)[2]; }
+
+    // Step within the current pair (for the progress dots) and the pair's length.
+    function auxPairStep() as Number {
+        var p = auxPair();
+        var i = auxStep;
+        while (i > 0 && auxSlot(i - 1)[2] == p) { i -= 1; }
+        return auxStep - i;
     }
 
+    function auxPairLen() as Number {
+        var n = auxPairs().size();
+        return (n - auxPair() * 2 >= 2 ? 2 : 1) * AUX_ROUNDS;
+    }
+
+    // exercise field: 1 + slot, +10 when that slot holds the day's alternate move (0 = older builds).
     function auxNext() as Void {
         ensureRecording();
-        lap(0, 0, 2);
+        var slot = auxSlot(auxStep)[0];
+        var base = (dayInfo()[:aux] as Array)[slot] as Array;
+        var alt = !((auxPairs()[slot] as Array)[0] as String).equals(base[0] as String);
+        log(0, 0, 2, 1 + slot + (alt ? 10 : 0), 0);
         auxStep += 1;
         if (auxStep >= auxTotal()) {
             auxDone = true;
         }
+    }
+
+    // ---- bonus sets: any extra move, open-ended sets (user 12-22) ----
+
+    var bonusSets as Number = 0;                 // bonus sets logged this session
+    private var _bonusDone as Dictionary = {};   // bonus index -> sets logged this session
+
+    // Gym machines show at the gym on a lift day.
+    function bonusAtGym() as Boolean {
+        return mode == Program.MODE_LIFT && !home;
+    }
+
+    function bonusOrder() as Array<Number> {
+        return Program.bonusOrder(bonusAtGym(), count("bxLast") - 1);
+    }
+
+    function bonusReps(i as Number) as Number {
+        var v = Application.Storage.getValue("bxr" + i);
+        return (v instanceof Number) ? v : (Program.BONUS[i] as Array)[1] as Number;
+    }
+
+    function bonusWeight(i as Number) as Number {
+        var v = Application.Storage.getValue("bxw" + i);
+        return (v instanceof Number) ? v : (Program.BONUS[i] as Array)[2] as Number;
+    }
+
+    function bonusWeighted(i as Number) as Boolean {
+        return ((Program.BONUS[i] as Array)[2] as Number) > 0;
+    }
+
+    function adjustBonusWeight(i as Number, delta as Number) as Void {
+        var w = bonusWeight(i) + delta;
+        Application.Storage.setValue("bxw" + i, w < Program.BONUS_STEP_LB ? Program.BONUS_STEP_LB : w);
+    }
+
+    function bonusDoneCount(i as Number) as Number {
+        return _bonusDone.hasKey(i) ? _bonusDone[i] as Number : 0;
+    }
+
+    // "Last 6 @ 25 lb" from the stored reps/weight (shown in the picker and on the set screen).
+    function bonusLast(i as Number) as String {
+        var r = Application.Storage.getValue("bxr" + i);
+        if (!(r instanceof Number)) { return "Start " + bonusReps(i) + (bonusWeighted(i) ? " @ " + bonusWeight(i) + " lb" : ""); }
+        return "Last " + r + (bonusWeighted(i) ? " @ " + bonusWeight(i) + " lb" : "");
+    }
+
+    // One bonus set: set_kind 14, exercise = bonus index. The reps become next time's start.
+    function bonusSet(i as Number, reps as Number) as Void {
+        ensureRecording();
+        var w = bonusWeighted(i) ? bonusWeight(i) : 0;
+        log(w, reps, 14, i, 0);
+        Application.Storage.setValue("bxr" + i, reps);
+        Application.Storage.setValue("bxLast", i + 1);
+        _bonusDone[i] = bonusDoneCount(i) + 1;
+        bonusSets += 1;
     }
 
     // ---- recording ----
@@ -590,7 +668,8 @@ class Workout {
     }
 
     // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move, 4 warm-up done, 5 power set,
-    //       6 home set, 7 burnout reps, 8 hold (hold_s), 9 yoga pose. exercise = item / pose index.
+    //       6 home set, 7 burnout reps, 8 hold (hold_s), 9 yoga pose (until 12-13a), 10-12 add-on sets,
+    //       13 pyramid set, 14 bonus set (exercise = Program.BONUS index). exercise = item / pose index.
     function lap(weight as Number, reps as Number, kind as Number) as Void {
         log(weight, reps, kind, 0, 0);
     }
@@ -668,6 +747,7 @@ class Workout {
         if (mode != Program.MODE_LIFT || strengthStarted) { return modeName(); }
         var parts = [] as Array<String>;
         if (auxStep > 0 || auxDone) { parts.add("Aux"); }
+        if (bonusSets > 0) { parts.add("Bonus"); }
         if (drillsDone) { parts.add("Run Drills"); }
         if (bandsDone) { parts.add("Bands"); }
         var knee = kneeDone;

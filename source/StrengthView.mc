@@ -6,6 +6,7 @@ import Toybox.WatchUi;
 
 // One set per screen. START = done as shown. UP/DOWN = +/-5 lb (reps for bodyweight).
 // Hold UP (menu) = one rep less. Rest timer runs only between working sets.
+// After the working sets: the pyramid down (bonus), BACK ends it.
 class StrengthView extends WatchUi.View {
 
     function initialize() {
@@ -23,14 +24,15 @@ class StrengthView extends WatchUi.View {
         Ui.center(dc, 60, Graphics.FONT_SMALL, w.liftName(), Ui.WHITE);
         var label = s[2] == 1
             ? "Set " + w.workSetNumber() + " / " + Program.WORK_SETS
-            : "Warm-up " + w.warmSetNumber() + " / " + w.warmSetCount();
-        Ui.center(dc, 105, Graphics.FONT_SMALL, label, s[2] == 1 ? Ui.GREEN : Ui.ORANGE);
+            : (s[2] == 2 ? "Pyramid " + w.typeCount(2, true) + " / " + w.typeCount(2, false) + "  ·  bonus"
+                : "Warm-up " + w.warmSetNumber() + " / " + w.warmSetCount());
+        Ui.center(dc, 105, Graphics.FONT_SMALL, label, s[2] == 0 ? Ui.ORANGE : (s[2] == 2 ? Ui.ORANGE : Ui.GREEN));
         var kind = w.liftKind();
         Ui.center(dc, 185, Graphics.FONT_NUMBER_HOT, Ui.weightLabel(kind, s[0]), Ui.WHITE);
         Ui.center(dc, 250, Graphics.FONT_MEDIUM, (kind == Program.KIND_BW ? "" : "lb  ") + "x " + s[1], Ui.WHITE);
         Ui.center(dc, 305, Graphics.FONT_XTINY, w.liftNote(), Ui.GREY);
-        Ui.center(dc, 345, Graphics.FONT_XTINY,
-            kind == Program.KIND_BW ? "START done  UP/DN reps" : "START done  UP/DN 5 lb", Ui.GREY);
+        Ui.center(dc, 345, Graphics.FONT_XTINY, s[2] == 2 ? "START done  BACK = end pyramid"
+            : (kind == Program.KIND_BW ? "START done  UP/DN reps" : "START done  UP/DN 5 lb"), Ui.GREY);
     }
 }
 
@@ -43,7 +45,7 @@ class StrengthDelegate extends WatchUi.BehaviorDelegate {
     function onSelect() as Boolean {
         var w = workout();
         var rest = w.completeSet();
-        if (w.strengthDone) {
+        if (w.currentSet() == null) {
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
             return true;
         }
@@ -52,6 +54,14 @@ class StrengthDelegate extends WatchUi.BehaviorDelegate {
             WatchUi.pushView(rv, new RestDelegate(rv), WatchUi.SLIDE_UP);
         }
         WatchUi.requestUpdate();
+        return true;
+    }
+
+    // BACK on a pyramid set ends the pyramid; elsewhere it goes back to Today (sets kept).
+    function onBack() as Boolean {
+        var w = workout();
+        if (w.inPyramid()) { w.endPyramid(); }
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
         return true;
     }
 

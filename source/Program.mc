@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-13a";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-22a";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -160,6 +160,17 @@ module Program {
         return out;
     }
 
+    // Pyramid down (bonus, user 12-22): after the working sets, the warm-up ladder in reverse,
+    // the empty bar last. [[weight, reps], ...]; bodyweight lifts get none. Never drives progression.
+    function pyramidSets(kind as Number, work as Number, reps as Number) as Array<Array<Number> > {
+        var warm = warmupSets(kind, work);
+        var out = [] as Array<Array<Number> >;
+        for (var i = warm.size() - 1; i >= 0; i--) {
+            out.add([warm[i][0], reps]);
+        }
+        return out;
+    }
+
     // Week of the 4-week cycle from completed strength sessions: 1-3 = build, 4 = dead week.
     function weekOf(done as Number) as Number {
         return (done / 4) % 4 + 1;
@@ -232,7 +243,7 @@ module Program {
     }
 
     // ---- yoga: one pose per screen, START = next pose ----
-    const YOGA_HOLD_S = 10;   // countdown per pose (user 12-13): an earlier START still advances but logs as skipped
+    // No per-pose countdown or logging (user 12-22): the session's start/stop time is the record.
     // Pose = [name, cue, media]
     const YOGA_POSES = [
         ["Child's Pose", "Knees wide, melt the heart", 27],
@@ -437,11 +448,63 @@ module Program {
     // "Home B saved: 24m, 14 sets, 112 reps, top 60 lb, HR 92."  (yoga: unit "poses", no reps)
     function recapSets(name as String, sec as Number, hr as Number, sets as Number,
             reps as Number, topLb as Number, unit as String) as String {
-        var t = name + " saved: " + fmtDur(sec) + ", " + sets + " " + unit;
+        var t = name + " saved: " + fmtDur(sec);
+        if (sets > 0) { t += ", " + sets + " " + unit; }
         if (reps > 0) { t += ", " + reps + " reps"; }
         if (topLb > 0) { t += ", top " + topLb + " lb"; }
         if (hr > 0) { t += ", HR " + hr; }
         return t + ".";
+    }
+
+    // Aux in pairs (user 12-22): moves 1+2 back and forth for `rounds` rounds, then 3+4 (an odd
+    // last move goes alone). Returns [move index, round (1-based), pair (0-based)] for a step.
+    function auxSlot(step as Number, n as Number, rounds as Number) as Array<Number> {
+        var start = 0;
+        while (start < n) {
+            var size = n - start >= 2 ? 2 : 1;
+            if (step < size * rounds) {
+                return [start + step % size, step / size + 1, start / 2];
+            }
+            step -= size * rounds;
+            start += size;
+        }
+        return [n - 1, rounds, (n - 1) / 2];
+    }
+
+    // ---- bonus sets (user 12-22): log any extra move, as many sets as you like ----
+    // Bonus = [name, start reps, start lb (0 = bodyweight), gym only, cue]. The index is the
+    // exercise number in the FIT file (set_kind 14): only ever add to the end.
+    const BONUS = [
+        ["Hip Thrust", 10, 135, true, "Bar on hips, chin tucked"],
+        ["Leg Extension", 12, 70, true, "Pause at the top"],
+        ["Leg Curl", 12, 70, true, "Slow on the way back"],
+        ["Hip Abductor", 15, 90, true, "Knees in, push out"],
+        ["Hip Adductor", 15, 90, true, "Legs out, pull in"],
+        ["Dips", 8, 0, false, "Full lockout"],
+        ["Rope Dips", 5, 0, false, "Start low, build up"],
+        ["Pull-ups", 5, 0, false, "Dead hang to chin over"],
+        ["Weighted Pull-ups", 5, 25, false, "Added lb on the belt"],
+        ["Ab Slider", 8, 0, false, "Ribs down, no sag"],
+        ["Back Extension", 10, 0, false, "Squeeze glutes at the top"],
+        ["Weighted Back Ext", 8, 25, false, "Plate at the chest"],
+        ["Side Leg Raise", 8, 0, false, "Side-lying on the back ext, per side"]
+    ];
+    const BONUS_STEP_LB = 5;
+
+    // Picker order: the last move used first, then gym moves (only at the gym on a lift day),
+    // then the home moves, in list order.
+    function bonusOrder(gym as Boolean, last as Number) as Array<Number> {
+        var out = [] as Array<Number>;
+        var ok = last >= 0 && last < BONUS.size() && (gym || !((BONUS[last] as Array)[3] as Boolean));
+        if (ok) { out.add(last); }
+        for (var pass = 0; pass < 2; pass++) {
+            for (var i = 0; i < BONUS.size(); i++) {
+                var g = (BONUS[i] as Array)[3] as Boolean;
+                if (i == last && ok) { continue; }
+                if ((pass == 0 && g && gym) || (pass == 1 && !g)) { out.add(i); }
+            }
+        }
+        return out;
     }
 
     // Aux for lift day d. A day's :alt moves replace theirs every other time the day comes up

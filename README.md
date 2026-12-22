@@ -6,13 +6,15 @@ A Connect IQ watch app for triathlon-style training: a 4-day strength program (3
 
 ## What it does
 
-- **Today screen:** day (D1 Squat, D2 Bench, D3 Deadlift, D4 Press), week of the cycle, gym or home, and a check for each part: warm-up, strength, aux circuit, finisher, knee night.
+- **Today screen:** day (D1 Squat, D2 Bench, D3 Deadlift, D4 Press), week of the cycle, gym or home, and a check for each part: warm-up, strength, aux pairs, bonus sets, knee night.
 - **Warm-up checklist:** 6 mobility moves for the day. START ticks one.
 - **Strength block:** one set per screen with weight and reps filled in. START = done as shown, UP/DOWN = ±5 lb, hold UP = one rep less. Warm-up sets go straight to the next set; a **2:00 rest timer runs only between working sets** and buzzes when it ends.
-- **Aux circuit:** two pairs, 3 rounds each, no timer.
+- **Pyramid down (bonus):** after the 3 working sets, the warm-up weights in reverse (e.g. 110, 80, 45 after 135). START per set, UP/DOWN weight, hold UP one rep less, BACK ends the pyramid. Logged as bonus: never changes progression.
+- **Aux pairs:** moves 1+2 back and forth for 3 rounds, then 3+4 for 3 rounds (2 stations at a time), no timer.
+- **Bonus sets (any screen):** a Bonus row on every Today screen. Pick a move (last used on top): gym machines on a lift day at the gym (hip thrust, leg extension, leg curl, hip abductor, hip adductor), home moves any time (dips, rope dips, pull-ups, weighted pull-ups, ab slider, back extension, weighted back extension, side leg raise). Log as many sets as you want: UP/DOWN reps, hold UP weight, START logs, BACK done. Each move opens with the reps and weight you did last time.
 - **Power block:** one jump move per day (box jumps, lateral pogos, then broad and multi-direction jumps), sets with no timer. Locked until Jan 1, 2027; broad and multi-direction jumps join on Jan 15.
 - **Session types:** row 0 on Today cycles D1-D4, **Yoga**, **Home A Vest**, **Home B**, **Home A BW**, **Walk** and **Vest Walk**. The app suggests one by weekday (`Program.WEEK_PLAN`); home days rotate A Vest > B > A BW > B.
-- **Yoga:** a 60-step flow, one pose per screen with a looping clip, the side or breath count, and a form cue. START or DOWN = next pose, UP = back. Saves a **Yoga** activity.
+- **Yoga:** a 60-step flow, one pose per screen with a looping clip, the side or breath count, and a form cue, as a guide only. The recording starts when the screen opens and the top line shows the session clock; nothing is logged per pose. START or DOWN = next pose, UP = back. Saves a **Yoga** activity.
 - **Home A Vest:** weighted-vest pull-up / dip ladder 3-2-1, alternating rung by rung. Hit every rung and it grows to 4-3-2-1, then 5-4-3-2-1. Negative pull-ups to failure, weighted knee raises 3x8 (DB, starts 15 lb), plank 2 x 1:00 plus a burnout hold. Logged at the 40 lb vest weight.
 - **Home A BW:** bodyweight pull-up / dip ladder 8-7-6-5-4 (fixed), negative pull-ups to failure, hanging leg raises 3x8, plank 2 x 1:00 plus a burnout hold.
 - **Home B (legs/back):** back extensions, weighted lunges, single-leg deadlift, wall sit 2 x 1:00 plus a burnout hold, KB swings. UP/DOWN logs the reps you actually got; hold UP changes the weight in 5 lb steps.
@@ -22,7 +24,7 @@ A Connect IQ watch app for triathlon-style training: a 4-day strength program (3
 - **Home progression:** 5x5 becomes 5x6 (up to 5x8) once every set is hit and the burnout reaches 10. Hold sets add 10 s once the burnout hold beats the target by 30 s. Burnout bests show on screen.
 - **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026). Hold UP to pick a night or switch Base/Advanced (advanced = after 2 weeks without knee pain). Moves without a video show a cue card.
 - **Aux moves with a video** (single-leg RDL, reverse step-down, Bulgarian split squat) show the animation too.
-- **Saves a Strength Training activity** with heart rate. Sets are stored in per-second record fields (`set_count` goes up by one per set, with `set_weight`, `set_reps`, `set_kind`: 0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done, 5 power, 6 home set, 7 burnout reps, 8 hold, 9 yoga pose, plus `exercise` and `hold_s`). No laps, so Garmin Connect doesn't read "Lap 1..." aloud on your phone. The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`, `session_mode` (0 lift, 1 yoga, 2-4 home A Vest/B/A BW, 5 walk, 6 vest walk), and for walks `walk_steps` and `vest_lb`.
+- **Saves a Strength Training activity** with heart rate. Sets are stored in per-second record fields (`set_count` goes up by one per set, with `set_weight`, `set_reps`, `set_kind`: 0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done, 5 power, 6 home set, 7 burnout reps, 8 hold, 9 yoga pose (old builds), 10-12 add-on sets, 13 pyramid set, 14 bonus set, plus `exercise` and `hold_s`). No laps, so Garmin Connect doesn't read "Lap 1..." aloud on your phone. The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`, `session_mode` (0 lift, 1 yoga, 2-4 home A Vest/B/A BW, 5 walk, 6 vest walk), and for walks `walk_steps` and `vest_lb`.
 - **Progression:** all working sets at full reps adds 10 lb (squat, deadlift) or 5 lb (bench, press) next time. Lower the weight and it starts there next time. Dead week uses 60% and changes nothing.
 
 Buttons: UP/DOWN move, START selects, BACK opens Save / Keep going / Discard.

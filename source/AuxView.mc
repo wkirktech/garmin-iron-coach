@@ -2,7 +2,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Aux circuit: pair A x3 rounds, then pair B x3. START = next exercise. No rest timer.
+// Aux in pairs (user 12-22): pair A x3 rounds, then pair B x3. START = next exercise. No rest timer.
 // Moves with a video show the animation; the rest show big text.
 class AuxView extends WatchUi.View {
 
@@ -23,7 +23,7 @@ class AuxView extends WatchUi.View {
             return;
         }
         var ex = w.auxCurrent();
-        var head = "AUX CIRCUIT  ·  Round " + w.auxRound() + "/" + (w.auxTotal() / w.auxPairs().size());
+        var head = "AUX  ·  PAIR " + ["A", "B", "C"][w.auxPair()] + "  ·  R" + w.auxRound() + "/" + w.AUX_ROUNDS;
         var media = ex[2] as Number;
         if (media >= 0) {
             Ui.center(dc, 38, Graphics.FONT_XTINY, head, Ui.GREEN);
@@ -38,7 +38,7 @@ class AuxView extends WatchUi.View {
                 Ui.center(dc, 290, Graphics.FONT_XTINY, "then " + w.auxNextMove()[0], Ui.GREY);
             }
         }
-        Ui.dots(dc, 374, w.auxTotal(), w.auxStep, null);
+        Ui.dots(dc, 374, w.auxPairLen(), w.auxPairStep(), null);
     }
 }
 
