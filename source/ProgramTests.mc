@@ -325,10 +325,10 @@ function stepCheckTiersNudgesRecap(logger as Logger) as Boolean {
     var tier = Steps.check(st2, ctxAt(846, 10050));
     bad += expect(contains(tier, "Grade C done"), "tier", logger);
     bad += expect(contains(tier, "B 15k in"), "next tier eta", logger);
-    var recap = Steps.check(st2, ctxAt(1262, 12300));       // 21:02, 12,300 = grade C
+    bad += expect(!contains(Steps.check(st2, ctxAt(1262, 12300)), "Day done"), "no recap at 21:02", logger);
+    var recap = Steps.check(st2, ctxAt(1432, 12400));       // 23:52, 12,400 = grade C
     bad += expect(contains(recap, "grade C"), "recap", logger);
-    bad += expect(isNone(Steps.check(st2, ctxAt(1267, 12400))), "recap once", logger);
-    bad += expect(isNone(Steps.check(st2, ctxAt(1390, 15100))), "quiet after 23:00", logger);
+    bad += expect(isNone(Steps.check(st2, ctxAt(1437, 12450))), "recap once", logger);
     return bad == 0;
 }
 
@@ -367,8 +367,8 @@ function stepCheckSessionSkipRetryNewDay(logger as Logger) as Boolean {
 function stepPaceTargetAndClock(logger as Logger) as Boolean {
     var bad = 0;
     bad += expect(Steps.paceTarget(360) == 0, "target 6:00", logger);
-    bad += expect(Steps.paceTarget(810) == 5000, "target 13:30", logger);
-    bad += expect(Steps.paceTarget(1300) == 10000, "target late", logger);
+    bad += expect(Steps.paceTarget(895) == 5000, "target 14:55 (halfway to 23:50)", logger);
+    bad += expect(Steps.paceTarget(1435) == 10000, "target late", logger);
     bad += expect(Steps.fmtClock(840).equals("2:00 PM"), "2 PM", logger);
     bad += expect(Steps.fmtClock(690).equals("11:30 AM"), "11:30", logger);
     bad += expect(Steps.fmtClock(720).equals("12:00 PM"), "noon", logger);
@@ -395,7 +395,7 @@ function vestBoostGrades(logger as Logger) as Boolean {
     c["vest"] = 32;
     var lifted = Steps.check(st, c);
     bad += expect(contains(lifted, "Grade A (11,100 steps + vest 32 min)"), "vest lift msg", logger);
-    c["min"] = 1262;
+    c["min"] = 1432;
     var recap = Steps.check(st, c);
     bad += expect(contains(recap, "Day done: grade A (11,100 steps + vest 32 min)"), "vest recap", logger);
     // under 10k the vest minutes wait: next-tier text already shows the boosted grade
@@ -419,17 +419,17 @@ function recapTexts(logger as Logger) as Boolean {
 function stepCheckIgnoresBadReadings(logger as Logger) as Boolean {
     var bad = 0;
     var st = {};
-    var c = ctxAt(1070, 7000);
+    var c = ctxAt(1070, 5000);
     Steps.check(st, c);
     // plugged into USB at 6 PM: the counter reads 0 -> no nudge, nudge not used up
     c["min"] = 1080;
     c["steps"] = 0;
     bad += expect(isNone(Steps.check(st, c)), "0 steps on USB ignored", logger);
-    bad += expect((st["s"] as Number) == 7000, "kept last good steps", logger);
+    bad += expect((st["s"] as Number) == 5000, "kept last good steps", logger);
     // next good check in the window: real nudge with the real count
     c["min"] = 1085;
-    c["steps"] = 7050;
-    bad += expect(contains(Steps.check(st, c), "6:00 PM: 7,050 steps"), "real nudge after glitch", logger);
+    c["steps"] = 5050;
+    bad += expect(contains(Steps.check(st, c), "6:00 PM: 5,050 steps"), "real nudge after glitch", logger);
     // a fresh state with a 0 reading in the evening says nothing
     var st2 = {};
     bad += expect(isNone(Steps.check(st2, ctxAt(1080, 0))), "fresh 0 at 6 PM ignored", logger);

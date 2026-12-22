@@ -19,8 +19,8 @@ module Steps {
 
     // ---- the day ----
     const DAY_START = 360;        // 6:00, minutes after midnight: pace line starts here
-    const CUTOFF = 1260;          // 21:00: the minimum should be done by now; recap after
-    const QUIET_END = 1380;       // 23:00: nothing is sent after this, or before DAY_START
+    const CUTOFF = 1430;          // 23:50: the day ends with the 11:59 PM nightly report (user 12-22); recap after
+    const QUIET_END = 1440;       // midnight: the recap window is 23:50-24:00 (two 5-min checks); quiet before DAY_START
     const NUDGES_WEEKDAY = [690, 840, 960, 1080];            // 11:30, 14:00, 16:00, 18:00
     const NUDGES_WEEKEND = [540, 690, 840, 960, 1080];       // + 9:00 on Sat / Sun
     const NUDGE_WINDOW = 30;      // a nudge fires on the first check within 30 min of its time
@@ -238,7 +238,7 @@ module Steps {
                 var gap = target - steps;
                 var left = (TIERS[0] as Number) - steps;
                 lines.add(fmtClock(cp) + ": " + fmtSteps(steps) + " steps, " + fmtSteps(gap) + " behind pace ("
-                    + fmtEta(etaSec(gap, pace)) + " walk). 10k by 9 PM needs " + fmtEta(etaSec(left, pace)) + ".");
+                    + fmtEta(etaSec(gap, pace)) + " walk). 10k by midnight needs " + fmtEta(etaSec(left, pace)) + ".");
             }
         }
 
