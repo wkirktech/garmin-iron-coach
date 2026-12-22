@@ -33,6 +33,7 @@ class Workout {
     var setIdx as Number = 0;
     var strengthStarted as Boolean = false;
     var lowestWork as Number = 9999;
+    var workDone as Array<Number> = [] as Array<Number>;   // weights of the working sets done, in order
     var allHit as Boolean = true;
 
     var auxStep as Number = 0;   // round * moves + move
@@ -448,11 +449,8 @@ class Workout {
         for (var i = 0; i < Program.WORK_SETS; i++) {
             sets.add([work, reps, 1]);
         }
-        var pyr = Program.pyramidSets(liftKind(), work, reps);
-        for (var i = 0; i < pyr.size(); i++) {
-            sets.add([pyr[i][0], pyr[i][1], 2]);
-        }
         setIdx = 0;
+        workDone = [] as Array<Number>;
     }
 
     function currentSet() as Array<Number>? {
@@ -491,8 +489,13 @@ class Workout {
         if (s[2] == 1) {
             if (s[0] < lowestWork) { lowestWork = s[0]; }
             if (s[1] < liftReps()) { allHit = false; }
+            workDone.add(s[0]);
         }
         setIdx += 1;
+        if (s[2] == 1 && setIdx >= sets.size()) {   // last working set: the pyramid follows
+            var pyr = Program.pyramidSets(liftKind(), workDone, liftReps());
+            for (var i = 0; i < pyr.size(); i++) { sets.add([pyr[i][0], pyr[i][1], 2]); }
+        }
         if (setIdx >= sets.size() || sets[setIdx][2] == 2) {
             strengthDone = true;
         }

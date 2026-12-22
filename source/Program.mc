@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-22a";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-22b";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -160,13 +160,14 @@ module Program {
         return out;
     }
 
-    // Pyramid down (bonus, user 12-22): after the working sets, the warm-up ladder in reverse,
-    // the empty bar last. [[weight, reps], ...]; bodyweight lifts get none. Never drives progression.
-    function pyramidSets(kind as Number, work as Number, reps as Number) as Array<Array<Number> > {
-        var warm = warmupSets(kind, work);
+    // Pyramid down (bonus, user 12-22b): the working sets you just did, in reverse, top weight
+    // first (125, 135, 145 -> 145, 135, 125; 3 x 135 -> 3 more at 135). No warm-up weights.
+    // [[weight, reps], ...]; bodyweight lifts get none. Never drives progression.
+    function pyramidSets(kind as Number, done as Array<Number>, reps as Number) as Array<Array<Number> > {
         var out = [] as Array<Array<Number> >;
-        for (var i = warm.size() - 1; i >= 0; i--) {
-            out.add([warm[i][0], reps]);
+        if (kind == KIND_BW) { return out; }
+        for (var i = done.size() - 1; i >= 0; i--) {
+            out.add([done[i], reps]);
         }
         return out;
     }

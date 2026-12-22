@@ -467,13 +467,15 @@ function maintenanceAndDrills(logger as Logger) as Boolean {
 }
 
 (:test)
-function pyramidReversesWarmups(logger as Logger) as Boolean {
+function pyramidReversesWorkingSets(logger as Logger) as Boolean {
     var bad = 0;
-    var p = Program.pyramidSets(Program.KIND_BAR, 135, 5);    // warm-ups 45, 80, 110 -> 110, 80, 45
-    bad += expect(p.size() == 3 && p[0][0] == 110 && p[1][0] == 80 && p[2][0] == 45 && p[2][1] == 5, "bar pyramid", logger);
-    bad += expect(Program.pyramidSets(Program.KIND_BW, 0, 10).size() == 0, "no BW pyramid", logger);
-    var kb = Program.pyramidSets(Program.KIND_KB, 35, 5);
-    bad += expect(kb.size() == 1 && kb[0][0] == 20, "kb pyramid", logger);
+    var p = Program.pyramidSets(Program.KIND_BAR, [125, 135, 145], 5);   // -> 145, 135, 125
+    bad += expect(p.size() == 3 && p[0][0] == 145 && p[1][0] == 135 && p[2][0] == 125 && p[2][1] == 5, "bar pyramid", logger);
+    var flat = Program.pyramidSets(Program.KIND_BAR, [135, 135, 135], 5);
+    bad += expect(flat.size() == 3 && flat[0][0] == 135 && flat[2][0] == 135, "flat pyramid", logger);
+    bad += expect(Program.pyramidSets(Program.KIND_BW, [0, 0, 0], 10).size() == 0, "no BW pyramid", logger);
+    var kb = Program.pyramidSets(Program.KIND_KB, [35, 35, 35], 5);
+    bad += expect(kb.size() == 3 && kb[0][0] == 35, "kb pyramid", logger);
     return bad == 0;
 }
 
