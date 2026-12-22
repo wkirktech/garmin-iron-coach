@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-22b";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-22c";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -488,7 +488,10 @@ module Program {
         ["Ab Slider", 8, 0, false, "Ribs down, no sag"],
         ["Back Extension", 10, 0, false, "Squeeze glutes at the top"],
         ["Weighted Back Ext", 8, 25, false, "Plate at the chest"],
-        ["Side Leg Raise", 8, 0, false, "Side-lying on the back ext, per side"]
+        ["Side Leg Raise", 8, 0, false, "Side-lying on the back ext, per side"],
+        ["SL Deadlift", 8, 25, false, "Per leg, flat back, slow"],
+        ["Pistol Squat", 5, 0, false, "Per leg, heel down"],
+        ["BOSU Pistol Squat", 5, 0, false, "Per leg on the BOSU, knee over toes"]
     ];
     const BONUS_STEP_LB = 5;
 

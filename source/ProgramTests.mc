@@ -497,13 +497,13 @@ function auxGoesInPairs(logger as Logger) as Boolean {
 function bonusPickerOrder(logger as Logger) as Boolean {
     var bad = 0;
     var home = Program.bonusOrder(false, -1);
-    bad += expect(home.size() == 8 && home[0] == 5 && home[7] == 12, "home only", logger);
+    bad += expect(home.size() == 11 && home[0] == 5 && home[10] == 15, "home only", logger);
     var gym = Program.bonusOrder(true, -1);
-    bad += expect(gym.size() == 13 && gym[0] == 0 && gym[5] == 5, "gym first", logger);
+    bad += expect(gym.size() == 16 && gym[0] == 0 && gym[5] == 5, "gym first", logger);
     var away = Program.bonusOrder(false, 2);   // last was a gym machine, now at home: hidden
-    bad += expect(away.size() == 8 && away[0] == 5, "gym last hidden at home", logger);
+    bad += expect(away.size() == 11 && away[0] == 5, "gym last hidden at home", logger);
     var recent = Program.bonusOrder(true, 7);
-    bad += expect(recent.size() == 13 && recent[0] == 7 && recent[1] == 0 && recent[8] == 8, "recent on top", logger);
+    bad += expect(recent.size() == 16 && recent[0] == 7 && recent[1] == 0 && recent[8] == 8, "recent on top", logger);
     for (var i = 0; i < Program.BONUS.size(); i++) {
         var b = Program.BONUS[i] as Array;
         bad += expect(b.size() == 5 && (b[1] as Number) >= 1, "bonus row " + i, logger);
