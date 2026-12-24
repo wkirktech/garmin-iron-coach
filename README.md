@@ -1,6 +1,6 @@
 # Iron Coach
 
-A Connect IQ watch app for triathlon-style training: a 4-day strength program (3 build weeks + 1 dead week), IT band knee rehab nights, a yoga flow, home strength days, and step-tier walks. (Formerly Lift Coach.) Made for the Garmin Instinct 3 AMOLED.
+A Connect IQ watch app for triathlon-style training: a 4-day strength program (3 build weeks, then a dead week with no main lift that lives on the calendar), IT band knee rehab nights, a yoga flow, home strength days, and step-tier walks. (Formerly Lift Coach.) Made for the Garmin Instinct 3 AMOLED.
 
 ![Today, warm-up, strength set, rest timer](docs/screens.png)
 
@@ -26,7 +26,7 @@ A Connect IQ watch app for triathlon-style training: a 4-day strength program (3
 - **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026). Hold UP to pick a night or switch Base/Advanced (advanced = after 2 weeks without knee pain). Moves without a video show a cue card.
 - **Aux moves with a video** (single-leg RDL, reverse step-down, Bulgarian split squat) show the animation too.
 - **Saves a Strength Training activity** with heart rate. Sets are stored in per-second record fields (`set_count` goes up by one per set, with `set_weight`, `set_reps`, `set_kind`: 0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done, 5 power, 6 home set, 7 burnout reps, 8 hold, 9 yoga pose (old builds), 10-12 add-on sets, 13 pyramid set, 14 bonus set, 22 max test attempt, plus `exercise` and `hold_s`). No laps, so Garmin Connect doesn't read "Lap 1..." aloud on your phone. The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`, `session_mode` (0 lift, 1 yoga, 2-4 home A Vest/B/A BW, 5 walk, 6 vest walk), and for walks `walk_steps` and `vest_lb`.
-- **Progression:** all working sets at full reps adds 10 lb (squat, deadlift) or 5 lb (bench, press) next time. Lower the weight and it starts there next time. Dead week uses 60% and changes nothing.
+- **Progression:** all working sets at full reps adds 10 lb (squat, deadlift) or 5 lb (bench, press) next time. Lower the weight and it starts there next time. Week 1-2-3 repeats; the dead week has no main lift (Forge, home strength, bands), so the app has no light week.
 
 Buttons: UP/DOWN move, START selects, BACK opens Save / Keep going / Discard.
 

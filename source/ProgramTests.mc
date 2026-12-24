@@ -25,7 +25,7 @@ function warmupsForKettlebellAndBodyweight(logger as Logger) as Boolean {
 (:test)
 function weekCycleHasDeadWeek(logger as Logger) as Boolean {
     return Program.weekOf(0) == 1 && Program.weekOf(4) == 2 && Program.weekOf(11) == 3
-        && Program.weekOf(12) == 4 && Program.weekOf(16) == 1
+        && Program.weekOf(12) == 1 && Program.weekOf(16) == 2
         && Program.suggestedDay(0) == 2 && Program.suggestedDay(1) == 3 && Program.suggestedDay(2) == 0;
 }
 

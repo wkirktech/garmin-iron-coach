@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-23b";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-23c";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -172,9 +172,11 @@ module Program {
         return out;
     }
 
-    // Week of the 4-week cycle from completed strength sessions: 1-3 = build, 4 = dead week.
+    // Build week 1-3 from completed strength sessions (4 a week). The dead week has no main lift
+    // since 12-23 (calendar: Forge, home strength, bands instead), so the app never counts a week 4;
+    // plannedWeight's 60% week 4 stays for old data only.
     function weekOf(done as Number) as Number {
-        return (done / 4) % 4 + 1;
+        return (done / 4) % 3 + 1;
     }
 
     // Rotation D1 > D2 > D3 > D4, starting where you left off (D3 Deadlift, Dec 2026).
