@@ -573,61 +573,6 @@ class Workout {
         }
     }
 
-    // ---- bonus sets: any extra move, open-ended sets (user 12-22) ----
-
-    var bonusSets as Number = 0;                 // bonus sets logged this session
-    private var _bonusDone as Dictionary = {};   // bonus index -> sets logged this session
-
-    // Gym machines show at the gym on a lift day.
-    function bonusAtGym() as Boolean {
-        return mode == Program.MODE_LIFT && !home;
-    }
-
-    function bonusOrder() as Array<Number> {
-        return Program.bonusOrder(bonusAtGym(), count("bxLast") - 1);
-    }
-
-    function bonusReps(i as Number) as Number {
-        var v = Application.Storage.getValue("bxr" + i);
-        return (v instanceof Number) ? v : (Program.BONUS[i] as Array)[1] as Number;
-    }
-
-    function bonusWeight(i as Number) as Number {
-        var v = Application.Storage.getValue("bxw" + i);
-        return (v instanceof Number) ? v : (Program.BONUS[i] as Array)[2] as Number;
-    }
-
-    function bonusWeighted(i as Number) as Boolean {
-        return ((Program.BONUS[i] as Array)[2] as Number) > 0;
-    }
-
-    function adjustBonusWeight(i as Number, delta as Number) as Void {
-        var w = bonusWeight(i) + delta;
-        Application.Storage.setValue("bxw" + i, w < Program.BONUS_STEP_LB ? Program.BONUS_STEP_LB : w);
-    }
-
-    function bonusDoneCount(i as Number) as Number {
-        return _bonusDone.hasKey(i) ? _bonusDone[i] as Number : 0;
-    }
-
-    // "Last 6 @ 25 lb" from the stored reps/weight (shown in the picker and on the set screen).
-    function bonusLast(i as Number) as String {
-        var r = Application.Storage.getValue("bxr" + i);
-        if (!(r instanceof Number)) { return "Start " + bonusReps(i) + (bonusWeighted(i) ? " @ " + bonusWeight(i) + " lb" : ""); }
-        return "Last " + r + (bonusWeighted(i) ? " @ " + bonusWeight(i) + " lb" : "");
-    }
-
-    // One bonus set: set_kind 14, exercise = bonus index. The reps become next time's start.
-    function bonusSet(i as Number, reps as Number) as Void {
-        ensureRecording();
-        var w = bonusWeighted(i) ? bonusWeight(i) : 0;
-        log(w, reps, 14, i, 0);
-        Application.Storage.setValue("bxr" + i, reps);
-        Application.Storage.setValue("bxLast", i + 1);
-        _bonusDone[i] = bonusDoneCount(i) + 1;
-        bonusSets += 1;
-    }
-
     // ---- recording ----
 
     function isRecording() as Boolean {
@@ -672,7 +617,7 @@ class Workout {
 
     // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move, 4 warm-up done, 5 power set,
     //       6 home set, 7 burnout reps, 8 hold (hold_s), 9 yoga pose (until 12-13a), 10-12 add-on sets,
-    //       13 pyramid set, 14 bonus set (exercise = Program.BONUS index). exercise = item / pose index.
+    //       13 pyramid set, 14 bonus set (until 12-23a; bonus moves now live in the separate Bonus app). exercise = item / pose index.
     function lap(weight as Number, reps as Number, kind as Number) as Void {
         log(weight, reps, kind, 0, 0);
     }
@@ -750,7 +695,6 @@ class Workout {
         if (mode != Program.MODE_LIFT || strengthStarted) { return modeName(); }
         var parts = [] as Array<String>;
         if (auxStep > 0 || auxDone) { parts.add("Aux"); }
-        if (bonusSets > 0) { parts.add("Bonus"); }
         if (drillsDone) { parts.add("Run Drills"); }
         if (bandsDone) { parts.add("Bands"); }
         var knee = kneeDone;

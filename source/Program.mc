@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-22c";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-23a";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -470,45 +470,6 @@ module Program {
             start += size;
         }
         return [n - 1, rounds, (n - 1) / 2];
-    }
-
-    // ---- bonus sets (user 12-22): log any extra move, as many sets as you like ----
-    // Bonus = [name, start reps, start lb (0 = bodyweight), gym only, cue]. The index is the
-    // exercise number in the FIT file (set_kind 14): only ever add to the end.
-    const BONUS = [
-        ["Hip Thrust", 10, 135, true, "Bar on hips, chin tucked"],
-        ["Leg Extension", 12, 70, true, "Pause at the top"],
-        ["Leg Curl", 12, 70, true, "Slow on the way back"],
-        ["Hip Abductor", 15, 90, true, "Knees in, push out"],
-        ["Hip Adductor", 15, 90, true, "Legs out, pull in"],
-        ["Dips", 8, 0, false, "Full lockout"],
-        ["Rope Dips", 5, 0, false, "Start low, build up"],
-        ["Pull-ups", 5, 0, false, "Dead hang to chin over"],
-        ["Weighted Pull-ups", 5, 25, false, "Added lb on the belt"],
-        ["Ab Slider", 8, 0, false, "Ribs down, no sag"],
-        ["Back Extension", 10, 0, false, "Squeeze glutes at the top"],
-        ["Weighted Back Ext", 8, 25, false, "Plate at the chest"],
-        ["Side Leg Raise", 8, 0, false, "Side-lying on the back ext, per side"],
-        ["SL Deadlift", 8, 25, false, "Per leg, flat back, slow"],
-        ["Pistol Squat", 5, 0, false, "Per leg, heel down"],
-        ["BOSU Pistol Squat", 5, 0, false, "Per leg on the BOSU, knee over toes"]
-    ];
-    const BONUS_STEP_LB = 5;
-
-    // Picker order: the last move used first, then gym moves (only at the gym on a lift day),
-    // then the home moves, in list order.
-    function bonusOrder(gym as Boolean, last as Number) as Array<Number> {
-        var out = [] as Array<Number>;
-        var ok = last >= 0 && last < BONUS.size() && (gym || !((BONUS[last] as Array)[3] as Boolean));
-        if (ok) { out.add(last); }
-        for (var pass = 0; pass < 2; pass++) {
-            for (var i = 0; i < BONUS.size(); i++) {
-                var g = (BONUS[i] as Array)[3] as Boolean;
-                if (i == last && ok) { continue; }
-                if ((pass == 0 && g && gym) || (pass == 1 && !g)) { out.add(i); }
-            }
-        }
-        return out;
     }
 
     // Aux for lift day d. A day's :alt moves replace theirs every other time the day comes up

@@ -494,26 +494,6 @@ function auxGoesInPairs(logger as Logger) as Boolean {
 }
 
 (:test)
-function bonusPickerOrder(logger as Logger) as Boolean {
-    var bad = 0;
-    var home = Program.bonusOrder(false, -1);
-    bad += expect(home.size() == 11 && home[0] == 5 && home[10] == 15, "home only", logger);
-    var gym = Program.bonusOrder(true, -1);
-    bad += expect(gym.size() == 16 && gym[0] == 0 && gym[5] == 5, "gym first", logger);
-    var away = Program.bonusOrder(false, 2);   // last was a gym machine, now at home: hidden
-    bad += expect(away.size() == 11 && away[0] == 5, "gym last hidden at home", logger);
-    var recent = Program.bonusOrder(true, 7);
-    bad += expect(recent.size() == 16 && recent[0] == 7 && recent[1] == 0 && recent[8] == 8, "recent on top", logger);
-    for (var i = 0; i < Program.BONUS.size(); i++) {
-        var b = Program.BONUS[i] as Array;
-        bad += expect(b.size() == 5 && (b[1] as Number) >= 1, "bonus row " + i, logger);
-    }
-    bad += expect(((Program.BONUS[6] as Array)[1] as Number) == 5 && ((Program.BONUS[7] as Array)[1] as Number) == 5,
-        "rope dips + pull-ups start at 5", logger);
-    return bad == 0;
-}
-
-(:test)
 function yogaRecapWithoutPoses(logger as Logger) as Boolean {
     var y = Program.recapSets("Yoga", 1200, 80, 0, 0, 0, "poses");
     return expect(y.equals("Yoga saved: 20m, HR 80."), "yoga recap: " + y, logger) == 0;

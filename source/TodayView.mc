@@ -8,7 +8,7 @@ module TodayRows {
     const R_AUX = 5;    const R_KNEE = 7;   // 6 was the finisher row (removed 12-12; :fin kept in DAYS for later)
       const R_EXIT = 8;
     const R_SESSION = 20; const R_NUDGE = 21; const R_TEST = 22;
-    const R_DRILLS = 23;  const R_BANDS = 24; const R_YOGA = 25; const R_BONUS = 26;
+    const R_DRILLS = 23;  const R_BANDS = 24; const R_YOGA = 25;
 }
 
 // Home screen: today's day + week, gym/home, and a check for each part of the session.
@@ -28,12 +28,12 @@ class TodayView extends WatchUi.View {
     function rowIds() as Array<Number> {
         var m = workout().mode;
         if (m == Program.MODE_LIFT) {
-            return [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER, TodayRows.R_LIFT, TodayRows.R_AUX, TodayRows.R_BONUS, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+            return [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER, TodayRows.R_LIFT, TodayRows.R_AUX, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
         }
         if (m == Program.MODE_WALK) {
-            return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_NUDGE, TodayRows.R_TEST, TodayRows.R_BONUS, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+            return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_NUDGE, TodayRows.R_TEST, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
         }
-        return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_BONUS, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+        return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
     }
 
     function rows() as Number {
@@ -57,7 +57,6 @@ class TodayView extends WatchUi.View {
                 return p == null ? "Power (Jan 1)" : "Power: " + p[0];
             case TodayRows.R_LIFT: return w.liftName();
             case TodayRows.R_AUX: return "Aux pairs";
-            case TodayRows.R_BONUS: return w.bonusSets > 0 ? "Bonus (" + w.bonusSets + " sets)" : "Bonus sets";
             case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout";
             case TodayRows.R_NUDGE: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
             case TodayRows.R_TEST: return status.length() > 0 ? status : "Send test alert";
@@ -195,10 +194,6 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
                 w.openAddon(_v.rowId(_v.cursor) == TodayRows.R_DRILLS ? Program.DRILLS : w.nextBands());
                 var av = new HomeView();
                 WatchUi.pushView(av, new HomeDelegate(av), WatchUi.SLIDE_LEFT);
-                break;
-            case TodayRows.R_BONUS:
-                if (w.mode == Program.MODE_WALK && w.isRecording()) { break; }   // finish the walk first
-                WatchUi.pushView(BonusPicker.menu(), new BonusPickDelegate(), WatchUi.SLIDE_LEFT);
                 break;
             case TodayRows.R_YOGA:
                 if (w.mode == Program.MODE_WALK && w.isRecording()) { break; }
