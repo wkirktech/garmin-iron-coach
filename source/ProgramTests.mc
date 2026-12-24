@@ -249,9 +249,9 @@ function homeItemsAreWellFormed(logger as Logger) as Boolean {
 
 (:test)
 function walkTiersAndEta(logger as Logger) as Boolean {
-    var grades = Steps.gradeFor(9999).equals("-") && Steps.gradeFor(10000).equals("C")
-        && Steps.gradeFor(19999).equals("B") && Steps.gradeFor(31000).equals("A+++");
-    var tiers = Steps.nextTierIdx(0) == 0 && Steps.nextTierIdx(15000) == 2 && Steps.nextTierIdx(30000) == -1;
+    var grades = Steps.gradeFor(7499).equals("-") && Steps.gradeFor(7500).equals("C") && Steps.gradeFor(10000).equals("B")
+        && Steps.gradeFor(19999).equals("A") && Steps.gradeFor(25000).equals("A++") && Steps.gradeFor(31000).equals("A+++");
+    var tiers = Steps.nextTierIdx(0) == 0 && Steps.nextTierIdx(15000) == 3 && Steps.nextTierIdx(30000) == -1;
     var ms = Steps.crossedMilestone(1999, 2001) && !Steps.crossedMilestone(2001, 2999)
         && Steps.crossedTier(9990, 10010) && !Steps.crossedTier(10010, 11000);
     // calibrating with no saved pace = 0; saved pace until 100 steps; then this walk's pace
@@ -299,7 +299,7 @@ function stepCheckWalkAndMilestones(logger as Logger) as Boolean {
     bad += expect(st["p"] == 110, "pace learned", logger);
     var k1 = Steps.check(st, ctxAt(610, 4100));             // crosses 4,000 while walking
     bad += expect(contains(k1, "4,000 steps"), "1k while walking", logger);
-    bad += expect(contains(k1, "C 10k in"), "eta in 1k msg", logger);
+    bad += expect(contains(k1, "C 7.5k in"), "eta in 1k msg", logger);
     bad += expect(isNone(Steps.check(st, ctxAt(615, 4600))), "no repeat", logger);
     bad += expect(isNone(Steps.check(st, ctxAt(620, 4650))), "stopped silent", logger);
     var lazy = Steps.check(st, ctxAt(625, 5010));           // 5k just after the walk ended: still told
@@ -323,11 +323,11 @@ function stepCheckTiersNudgesRecap(logger as Logger) as Boolean {
     Steps.check(st2, ctxAt(835, 9000));
     bad += expect(isNone(Steps.check(st2, ctxAt(841, 9100))), "ahead at 2 PM silent", logger);
     var tier = Steps.check(st2, ctxAt(846, 10050));
-    bad += expect(contains(tier, "Grade C done"), "tier", logger);
-    bad += expect(contains(tier, "B 15k in"), "next tier eta", logger);
+    bad += expect(contains(tier, "Grade B done"), "tier", logger);
+    bad += expect(contains(tier, "A 15k in"), "next tier eta", logger);
     bad += expect(!contains(Steps.check(st2, ctxAt(1262, 12300)), "Day done"), "no recap at 21:02", logger);
-    var recap = Steps.check(st2, ctxAt(1432, 12400));       // 23:52, 12,400 = grade C
-    bad += expect(contains(recap, "grade C"), "recap", logger);
+    var recap = Steps.check(st2, ctxAt(1432, 12400));       // 23:52, 12,400 = grade B
+    bad += expect(contains(recap, "grade B"), "recap", logger);
     bad += expect(isNone(Steps.check(st2, ctxAt(1437, 12450))), "recap once", logger);
     return bad == 0;
 }
@@ -379,11 +379,12 @@ function stepPaceTargetAndClock(logger as Logger) as Boolean {
 (:test)
 function vestBoostGrades(logger as Logger) as Boolean {
     var bad = 0;
-    bad += expect(Steps.gradeWith(9500, 60).equals("-"), "no boost under 10k", logger);
-    bad += expect(Steps.gradeWith(10000, 19).equals("C"), "19 min no boost", logger);
-    bad += expect(Steps.gradeWith(10000, 20).equals("B"), "20 min +1", logger);
-    bad += expect(Steps.gradeWith(11000, 30).equals("A"), "30 min +2", logger);
-    bad += expect(Steps.gradeWith(10000, 45).equals("A+"), "45 min +3", logger);
+    bad += expect(Steps.gradeWith(7000, 60).equals("-"), "no grade under 7.5k", logger);
+    bad += expect(Steps.gradeWith(9500, 60).equals("C"), "no boost under 10k", logger);
+    bad += expect(Steps.gradeWith(10000, 19).equals("B"), "19 min no boost", logger);
+    bad += expect(Steps.gradeWith(10000, 20).equals("A"), "20 min +1", logger);
+    bad += expect(Steps.gradeWith(11000, 30).equals("A+"), "30 min +2", logger);
+    bad += expect(Steps.gradeWith(10000, 45).equals("A++"), "45 min +3", logger);
     bad += expect(Steps.gradeWith(15000, 45).equals("A+++"), "15k + 45 = A+++", logger);
     bad += expect(Steps.gradeWith(25000, 45).equals("A+++"), "capped", logger);
     // a saved vest walk lifts the grade on the next check, and the recap shows it
@@ -394,12 +395,12 @@ function vestBoostGrades(logger as Logger) as Boolean {
     c["steps"] = 11100;
     c["vest"] = 32;
     var lifted = Steps.check(st, c);
-    bad += expect(contains(lifted, "Grade A (11,100 steps + vest 32 min)"), "vest lift msg", logger);
+    bad += expect(contains(lifted, "Grade A+ (11,100 steps + vest 32 min)"), "vest lift msg", logger);
     c["min"] = 1432;
     var recap = Steps.check(st, c);
-    bad += expect(contains(recap, "Day done: grade A (11,100 steps + vest 32 min)"), "vest recap", logger);
+    bad += expect(contains(recap, "Day done: grade A+ (11,100 steps + vest 32 min)"), "vest recap", logger);
     // under 10k the vest minutes wait: next-tier text already shows the boosted grade
-    bad += expect(Steps.nextText(8000, 100, 30).equals("A 10k in 20m"), "boosted next text", logger);
+    bad += expect(Steps.nextText(8000, 100, 30).equals("A+ 10k in 20m"), "boosted next text", logger);
     return bad == 0;
 }
 

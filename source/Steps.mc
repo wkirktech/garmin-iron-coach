@@ -7,8 +7,10 @@ import Toybox.Lang;
 (:background)
 module Steps {
 
-    const TIERS = [10000, 15000, 20000, 25000, 30000];
-    const GRADES = ["C", "B", "A", "A+", "A+++"];   // C = the daily minimum
+    // Rebalance 12-24 (user): 10k = a solid B, big days highly rewarded. Same tiers as day_score.STEP_TIERS.
+    const TIERS = [7500, 10000, 15000, 20000, 25000, 30000];
+    const GRADES = ["C", "B", "A", "A+", "A++", "A+++"];
+    const GOAL = 10000;           // the daily goal (B): pace line, nudges and the vest boost start here
     const EVERY = 1000;           // 1k alerts
     const CALIB_STEPS = 100;      // a walk session's own pace takes over after this many steps
     const DEFAULT_SPM = 110;      // brisk walk, until a pace has been learned
@@ -49,14 +51,14 @@ module Steps {
         return b;
     }
 
-    // Grade index with the vest boost: -1 below 10k, else step tier + boost, capped at A+++.
+    // Grade index with the vest boost: -1 below 7.5k, else step tier + boost (only from 10k), capped at A+++.
     function gradeIdx(steps as Number, vestMin as Number) as Number {
         var i = -1;
         for (var t = 0; t < TIERS.size(); t++) {
             if (steps >= (TIERS[t] as Number)) { i = t; }
         }
         if (i < 0) { return -1; }
-        var g = i + vestBoost(vestMin);
+        var g = i + (steps >= GOAL ? vestBoost(vestMin) : 0);
         return g >= GRADES.size() ? GRADES.size() - 1 : g;
     }
 
@@ -114,21 +116,26 @@ module Steps {
         var i = nextTierIdx(steps);
         if (i < 0 || gradeIdx(steps, vestMin) == GRADES.size() - 1) { return "all tiers done"; }
         var t = TIERS[i] as Number;
-        return gradeWith(t, vestMin) + " " + (t / 1000) + "k in " + fmtEta(etaSec(t - steps, spm));
+        return gradeWith(t, vestMin) + " " + fmtK(t) + " in " + fmtEta(etaSec(t - steps, spm));
+    }
+
+    // 7500 -> "7.5k", 10000 -> "10k"
+    function fmtK(n as Number) as String {
+        return (n / 1000) + (n % 1000 == 0 ? "" : "." + (n % 1000 / 100)) + "k";
     }
 
     // "grade A" or, with a vest boost, "grade A (11,200 steps + vest 32 min)"
     function gradeText(steps as Number, vestMin as Number) as String {
         var g = "grade " + gradeWith(steps, vestMin);
-        return gradeIdx(steps, vestMin) >= 0 && vestBoost(vestMin) > 0
+        return steps >= GOAL && vestBoost(vestMin) > 0
             ? g + " (" + fmtSteps(steps) + " steps + vest " + vestMin + " min)" : g;
     }
 
     // Steps you should have by `min` to reach the minimum (10k) by the cutoff, on a straight line.
     function paceTarget(min as Number) as Number {
         if (min <= DAY_START) { return 0; }
-        if (min >= CUTOFF) { return TIERS[0] as Number; }
-        return (TIERS[0] as Number) * (min - DAY_START) / (CUTOFF - DAY_START);
+        if (min >= CUTOFF) { return GOAL; }
+        return GOAL * (min - DAY_START) / (CUTOFF - DAY_START);
     }
 
     // ---- the background check ----
@@ -214,7 +221,7 @@ module Steps {
         if (awake && prevSteps >= 0) {
             if (raised) {
                 // a new step tier, or a vest walk that lifted the grade
-                lines.add(vestBoost(vest) == 0
+                lines.add(vestBoost(vest) == 0 || steps < GOAL
                     ? fmtSteps(steps) + "! Grade " + gradeWith(steps, vest) + " done. " + upper(nextText(steps, pace, vest))
                     : upper(gradeText(steps, vest)) + "! " + upper(nextText(steps, pace, vest)));
             } else if (!session && (walking || wasWalking) && crossedMilestone(prevSteps, steps)) {
@@ -236,7 +243,7 @@ module Steps {
             var target = paceTarget(cp);
             if (!skip && !session && steps < target) {
                 var gap = target - steps;
-                var left = (TIERS[0] as Number) - steps;
+                var left = GOAL - steps;
                 lines.add(fmtClock(cp) + ": " + fmtSteps(steps) + " steps, " + fmtSteps(gap) + " behind pace ("
                     + fmtEta(etaSec(gap, pace)) + " walk). 10k by midnight needs " + fmtEta(etaSec(left, pace)) + ".");
             }
@@ -245,8 +252,8 @@ module Steps {
         // end-of-day recap, once
         if (min >= CUTOFF && min < QUIET_END && st["r"] != true) {
             st["r"] = true;
-            lines.add(gradeIdx(steps, vest) < 0
-                ? "Day done: " + fmtSteps(steps) + " steps, " + fmtSteps((TIERS[0] as Number) - steps) + " short of C (10k)."
+            lines.add(steps < GOAL
+                ? "Day done: " + fmtSteps(steps) + " steps" + (gradeIdx(steps, vest) >= 0 ? " (grade C)" : "") + ", " + fmtSteps(GOAL - steps) + " short of B (10k)."
                 : (vestBoost(vest) > 0 ? "Day done: " + gradeText(steps, vest) + "."
                     : "Day done: " + fmtSteps(steps) + " steps, grade " + gradeWith(steps, vest) + "."));
         }

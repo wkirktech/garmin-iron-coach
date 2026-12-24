@@ -491,7 +491,7 @@ module Program {
         return m < 60 ? m + "m" : (m / 60) + ":" + (m % 60).format("%02d");
     }
 
-    // "Walk saved: 1,805 steps in 16m (113 spm), HR 89. Today 7,641 steps, C 10k in 22m."
+    // "Walk saved: 1,805 steps in 16m (113 spm), HR 89. Today 7,641 steps, B 10k in 22m."
     function recapWalk(name as String, steps as Number, sec as Number, hr as Number,
             daySteps as Number, next as String) as String {
         var t = name + " saved: " + Steps.fmtSteps(steps) + " steps in " + fmtDur(sec);
