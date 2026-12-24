@@ -8,7 +8,7 @@ module TodayRows {
     const R_AUX = 5;    const R_KNEE = 7;   // 6 was the finisher row (removed 12-12; :fin kept in DAYS for later)
       const R_EXIT = 8;
     const R_SESSION = 20; const R_NUDGE = 21; const R_TEST = 22;
-    const R_DRILLS = 23;  const R_BANDS = 24; const R_YOGA = 25;
+    const R_DRILLS = 23;  const R_BANDS = 24; const R_YOGA = 25; const R_MAX = 26;
 }
 
 // Home screen: today's day + week, gym/home, and a check for each part of the session.
@@ -28,7 +28,11 @@ class TodayView extends WatchUi.View {
     function rowIds() as Array<Number> {
         var m = workout().mode;
         if (m == Program.MODE_LIFT) {
-            return [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER, TodayRows.R_LIFT, TodayRows.R_AUX, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
+            var w = workout();
+            var out = [TodayRows.R_MODE, TodayRows.R_WHERE, TodayRows.R_WARM, TodayRows.R_POWER] as Array<Number>;
+            if (w.canTest()) { out.add(TodayRows.R_MAX); }   // monthly max test, in place of the 3x5
+            if (!w.testMode) { out.add(TodayRows.R_LIFT); }
+            return out.addAll([TodayRows.R_AUX, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT]);
         }
         if (m == Program.MODE_WALK) {
             return [TodayRows.R_MODE, TodayRows.R_SESSION, TodayRows.R_NUDGE, TodayRows.R_TEST, TodayRows.R_DRILLS, TodayRows.R_BANDS, TodayRows.R_YOGA, TodayRows.R_KNEE, TodayRows.R_EXIT];
@@ -56,6 +60,10 @@ class TodayView extends WatchUi.View {
                 var p = w.powerMove();
                 return p == null ? "Power (Jan 1)" : "Power: " + p[0];
             case TodayRows.R_LIFT: return w.liftName();
+            case TodayRows.R_MAX:
+                if (w.testMode) { return w.testBest > 0 ? "Max test: " + w.testBest : "Max test"; }
+                if (w.testDue()) { return "Max test due"; }
+                return "Max test (" + (w.today - w.lastTestDay()) + "d ago)";
             case TodayRows.R_AUX: return "Aux pairs";
             case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout";
             case TodayRows.R_NUDGE: return StepStore.skipToday() ? "Nudges: off today" : "Nudges: on";
@@ -74,6 +82,7 @@ class TodayView extends WatchUi.View {
             case TodayRows.R_WARM: return w.warmDone;
             case TodayRows.R_POWER: return w.powerMove() == null ? null : w.powerDone;
             case TodayRows.R_LIFT: return w.strengthDone;
+            case TodayRows.R_MAX: return w.testMode ? w.strengthDone : null;
             case TodayRows.R_AUX: return w.auxDone;
             case TodayRows.R_SESSION: return w.mode == Program.MODE_WALK ? null : w.homeDone;
             case TodayRows.R_DRILLS: return w.drillsDone;
@@ -100,6 +109,9 @@ class TodayView extends WatchUi.View {
         } else if (w.mode == Program.MODE_HOME) {
             Ui.center(dc, 52, Graphics.FONT_SMALL, Program.HOME_SUBS[w.homeIdx] as String, Ui.GREY);
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, w.homeSteps.size() + " sets", Ui.WHITE);
+        } else if (w.testMode) {
+            Ui.center(dc, 52, Graphics.FONT_SMALL, "Max test", Ui.ORANGE);
+            Ui.center(dc, 90, Graphics.FONT_MEDIUM, "Max " + w.testOld + " lb", Ui.WHITE);
         } else {
             var wk = w.week == 4 ? "Dead week" : "Week " + w.week;
             Ui.center(dc, 52, Graphics.FONT_SMALL, wk, w.week == 4 ? Ui.ORANGE : Ui.GREY);
@@ -119,7 +131,8 @@ class TodayView extends WatchUi.View {
             if (i == cursor) { Ui.highlight(dc, y, ROW_H - 6); }
             var c = rowCheck(i);
             var color = (i == n - 1) ? Ui.GREEN
-                : (rowId(i) == TodayRows.R_POWER && c == null ? Ui.GREY : Ui.WHITE);
+                : (rowId(i) == TodayRows.R_POWER && c == null ? Ui.GREY
+                : (rowId(i) == TodayRows.R_MAX && !w.testMode ? (w.testDue() ? Ui.ORANGE : Ui.GREY) : Ui.WHITE));
             if (c != null) {
                 Ui.check(dc, 80, y, c);
                 Ui.text(dc, 102, y, Graphics.FONT_SMALL, rowText(i), color, Graphics.TEXT_JUSTIFY_LEFT);
@@ -173,6 +186,10 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
                     w.startStrength();
                     WatchUi.pushView(new StrengthView(), new StrengthDelegate(), WatchUi.SLIDE_LEFT);
                 }
+                break;
+            case TodayRows.R_MAX:
+                w.startTest();
+                WatchUi.pushView(new StrengthView(), new StrengthDelegate(), WatchUi.SLIDE_LEFT);
                 break;
             case TodayRows.R_AUX:
                 if (!w.auxDone) { WatchUi.pushView(new AuxView(), new AuxDelegate(), WatchUi.SLIDE_LEFT); }

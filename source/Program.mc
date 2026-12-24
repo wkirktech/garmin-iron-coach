@@ -5,7 +5,7 @@ import Toybox.Lang;
 // Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
-    const VERSION = "12-23a";   // shown in the mode menu title: bump with each build you install
+    const VERSION = "12-23b";   // shown in the mode menu title: bump with each build you install
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
     const KIND_KB  = 1;   // kettlebell: weight is per bell
@@ -205,6 +205,58 @@ module Program {
             return lowest;          // you dropped the weight: start there next time
         }
         return allHit ? base + step : base;
+    }
+
+    // ---- monthly max test (user 12-23): the gym lift of the day, one rep at a time ----
+    // Starting maxes = the user's working maxes on 12-23 (front squat 225, bench 225, deadlift 315,
+    // press 135). A test overwrites the lift's max. Attempt 1 = the current max, then +jump per make.
+    const START_MAX = [225, 225, 315, 135];
+    const TEST_JUMP = [10, 5, 10, 5];   // lb per made attempt: lower body 10, upper body 5
+    const TEST_EVERY = 28;              // days: a lift is due once its last test is this old
+    const TEST_REST = 180;              // rest before the first attempt and between attempts
+
+    // Warm-up ladder: bar x5, 50% x5, 70% x3, 85% x1 of the current max (no repeats, all below it).
+    function testWarmups(max as Number) as Array<Array<Number> > {
+        var out = [[45, 5]] as Array<Array<Number> >;
+        var pct = [0.5, 0.7, 0.85];
+        var reps = [5, 3, 1];
+        var last = 45;
+        for (var i = 0; i < pct.size(); i++) {
+            var w = round5(max * pct[i]);
+            if (w > last && w < max) {
+                out.add([w, reps[i]]);
+                last = w;
+            }
+        }
+        return out;
+    }
+
+    // Weight of the next attempt, 0 = test over. A make adds the jump (until the first miss).
+    // The first miss gets one last try: halfway between the best make and the miss (down to 5 lb),
+    // or one jump lighter when nothing was made yet. A make after a miss, or a second miss, ends it.
+    function nextAttempt(last as Number, made as Boolean, best as Number, jump as Number,
+            misses as Number) as Number {
+        if (made) { return misses > 0 ? 0 : last + jump; }
+        if (misses > 1) { return 0; }
+        if (best == 0) { return last - jump > 45 ? last - jump : 0; }
+        var mid = (best + last) / 10 * 5;
+        return mid > best ? mid : 0;
+    }
+
+    function testDue(today as Number, lastDay as Number) as Boolean {
+        return lastDay < 0 || today - lastDay >= TEST_EVERY;
+    }
+
+    // "Front Squat max test saved: 235 lb (was 225, +10). HR 118."
+    function recapTest(lift as String, best as Number, old as Number, hr as Number) as String {
+        var t = lift + " max test saved: ";
+        if (best <= 0) {
+            t += "no lift made (max stays " + old + ")";
+        } else {
+            var d = best - old;
+            t += best + " lb (was " + old + ", " + (d >= 0 ? "+" : "") + d + ")";
+        }
+        return t + (hr > 0 ? ". HR " + hr + "." : ".");
     }
 
     function kneeNight(epochDay as Number) as Number {

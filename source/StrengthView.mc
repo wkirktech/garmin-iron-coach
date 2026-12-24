@@ -18,7 +18,21 @@ class StrengthView extends WatchUi.View {
         Ui.clear(dc);
         var s = w.currentSet();
         if (s == null) {
+            if (w.testMode) {
+                Ui.center(dc, 120, Graphics.FONT_SMALL, w.liftName() + " max", Ui.GREY);
+                Ui.center(dc, 195, Graphics.FONT_NUMBER_HOT, w.testBest > 0 ? w.testBest.toString() : "-", Ui.GREEN);
+                var d = w.testBest - w.testOld;
+                Ui.center(dc, 265, Graphics.FONT_SMALL, w.testBest > 0
+                    ? "was " + w.testOld + (d > 0 ? ", +" + d + " PR" : (d == 0 ? ", tied" : ", " + d))
+                    : "max stays " + w.testOld, Ui.WHITE);
+                Ui.center(dc, 330, Graphics.FONT_XTINY, "BACK, then Save", Ui.GREY);
+                return;
+            }
             Ui.center(dc, 195, Graphics.FONT_MEDIUM, "Strength done", Ui.GREEN);
+            return;
+        }
+        if (w.testMode) {
+            drawTest(dc, w, s);
             return;
         }
         Ui.center(dc, 60, Graphics.FONT_SMALL, w.liftName(), Ui.WHITE);
@@ -34,6 +48,21 @@ class StrengthView extends WatchUi.View {
         Ui.center(dc, 345, Graphics.FONT_XTINY, s[2] == 2 ? "START done  BACK = end pyramid"
             : (kind == Program.KIND_BW ? "START done  UP/DN reps" : "START done  UP/DN 5 lb"), Ui.GREY);
     }
+
+    // Max test: warm-up ladder (orange), then single attempts (green), best so far on top.
+    function drawTest(dc as Graphics.Dc, w as Workout, s as Array<Number>) as Void {
+        Ui.center(dc, 60, Graphics.FONT_SMALL, w.liftName() + " max", Ui.WHITE);
+        var att = s[2] == 3;
+        var label = att ? "Attempt " + w.attemptNumber() + (w.testBest > 0 ? "  ·  best " + w.testBest : "")
+            : "Warm-up " + w.warmSetNumber() + " / " + w.warmSetCount();
+        Ui.center(dc, 105, Graphics.FONT_SMALL, label, att ? Ui.GREEN : Ui.ORANGE);
+        Ui.center(dc, 185, Graphics.FONT_NUMBER_HOT, s[0].toString(), Ui.WHITE);
+        Ui.center(dc, 250, Graphics.FONT_MEDIUM, "lb  x " + s[1], Ui.WHITE);
+        var d = s[0] - w.testOld;
+        Ui.center(dc, 305, Graphics.FONT_XTINY, !att ? "Max now " + w.testOld + " lb"
+            : (d > 0 ? "+" + d + " over your max" : (d == 0 ? "Your max: own it" : d + " vs your max")), Ui.GREY);
+        Ui.center(dc, 345, Graphics.FONT_XTINY, att ? "START made  hold UP missed" : "START done  UP/DN 5 lb", Ui.GREY);
+    }
 }
 
 class StrengthDelegate extends WatchUi.BehaviorDelegate {
@@ -44,13 +73,17 @@ class StrengthDelegate extends WatchUi.BehaviorDelegate {
 
     function onSelect() as Boolean {
         var w = workout();
+        if (w.currentSet() == null) {   // the max test result screen
+            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+            return true;
+        }
         var rest = w.completeSet();
-        if (w.currentSet() == null) {
+        if (w.currentSet() == null && !w.testMode) {
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
             return true;
         }
         if (rest) {
-            var rv = new RestView(Program.REST_SECS);
+            var rv = new RestView(w.testMode ? Program.TEST_REST : Program.REST_SECS);
             WatchUi.pushView(rv, new RestDelegate(rv), WatchUi.SLIDE_UP);
         }
         WatchUi.requestUpdate();
@@ -79,8 +112,19 @@ class StrengthDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // Hold UP: one rep less; on a max test attempt = missed.
     function onMenu() as Boolean {
-        workout().adjustReps(-1);
+        var w = workout();
+        var s = w.currentSet();
+        if (w.testMode && s != null && s[2] == 3) {
+            if (w.missSet()) {
+                var rv = new RestView(Program.TEST_REST);
+                WatchUi.pushView(rv, new RestDelegate(rv), WatchUi.SLIDE_UP);
+            }
+            WatchUi.requestUpdate();
+            return true;
+        }
+        w.adjustReps(-1);
         WatchUi.requestUpdate();
         return true;
     }

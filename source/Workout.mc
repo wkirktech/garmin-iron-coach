@@ -36,6 +36,13 @@ class Workout {
     var workDone as Array<Number> = [] as Array<Number>;   // weights of the working sets done, in order
     var allHit as Boolean = true;
 
+    // Max test (Program.START_MAX): the strength block runs as a test instead of 3x5.
+    // Set type 3 = attempt (1 rep); warm-ups stay type 0.
+    var testMode as Boolean = false;
+    var testOld as Number = 0;      // the lift's max before today's test
+    var testBest as Number = 0;     // heaviest made attempt today
+    var testMisses as Number = 0;
+
     var auxStep as Number = 0;   // round * moves + move
     const AUX_ROUNDS = 3;
 
@@ -434,6 +441,63 @@ class Workout {
         return Program.plannedWeight(liftKind(), baseWeight(), week);
     }
 
+    // ---- monthly max test ----
+
+    function liftMax() as Number {
+        var v = Application.Storage.getValue("max" + day);
+        return (v instanceof Number) ? v : Program.START_MAX[day] as Number;
+    }
+
+    // Day of the last watch test for today's lift, -1 = never.
+    function lastTestDay() as Number {
+        var v = Application.Storage.getValue("maxd" + day);
+        return (v instanceof Number) ? v : -1;
+    }
+
+    function testDue() as Boolean {
+        return Program.testDue(today, lastTestDay());
+    }
+
+    // Gym barbell lifts only, and only before the 3x5 starts.
+    function canTest() as Boolean {
+        return mode == Program.MODE_LIFT && !home && liftKind() == Program.KIND_BAR
+            && (testMode || !strengthStarted);
+    }
+
+    function startTest() as Void {
+        if (strengthStarted) { return; }
+        strengthStarted = true;
+        testMode = true;
+        testOld = liftMax();
+        testBest = 0;
+        testMisses = 0;
+        sets = [] as Array<Array<Number> >;
+        var warm = Program.testWarmups(testOld);
+        for (var i = 0; i < warm.size(); i++) { sets.add([warm[i][0], warm[i][1], 0]); }
+        sets.add([testOld, 1, 3]);
+        setIdx = 0;
+    }
+
+    function attemptNumber() as Number { return typeCount(3, true); }
+
+    // Hold UP on an attempt: missed. Logs reps 0, then one last try (or the end).
+    // Returns true when a rest comes before the next attempt.
+    function missSet() as Boolean {
+        var s = currentSet();
+        if (s == null || s[2] != 3) { return false; }
+        ensureRecording();
+        log(s[0], 0, 22, 0, 0);
+        testMisses += 1;
+        return testAfter(s[0], false);
+    }
+
+    private function testAfter(w as Number, made as Boolean) as Boolean {
+        setIdx += 1;
+        var next = Program.nextAttempt(w, made, testBest, Program.TEST_JUMP[day] as Number, testMisses);
+        if (next > 0) { sets.add([next, 1, 3]); }
+        return setIdx < sets.size();
+    }
+
     // ---- strength block ----
 
     function startStrength() as Void {
@@ -485,6 +549,17 @@ class Workout {
         var s = currentSet();
         if (s == null) { return false; }
         ensureRecording();
+        if (testMode) {
+            if (s[2] != 3) {   // warm-up: rest only before the first attempt
+                lap(s[0], s[1], 0);
+                setIdx += 1;
+                return setIdx < sets.size() && sets[setIdx][2] == 3;
+            }
+            log(s[0], 1, 22, 0, 0);
+            if (s[0] > testBest) { testBest = s[0]; }
+            strengthDone = true;
+            return testAfter(s[0], true);
+        }
         lap(s[0], s[1], s[2] == 1 ? 1 : (s[2] == 2 ? 13 : 0));
         if (s[2] == 1) {
             if (s[0] < lowestWork) { lowestWork = s[0]; }
@@ -504,7 +579,7 @@ class Workout {
 
     // BACK on a pyramid set: skip the rest of the pyramid.
     function endPyramid() as Void {
-        if (strengthDone) { setIdx = sets.size(); }
+        if (strengthDone && !testMode) { setIdx = sets.size(); }
     }
 
     function inPyramid() as Boolean {
@@ -617,7 +692,8 @@ class Workout {
 
     // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move, 4 warm-up done, 5 power set,
     //       6 home set, 7 burnout reps, 8 hold (hold_s), 9 yoga pose (until 12-13a), 10-12 add-on sets,
-    //       13 pyramid set, 14 bonus set (until 12-23a; bonus moves now live in the separate Bonus app). exercise = item / pose index.
+    //       13 pyramid set, 22 max test attempt (reps 1 made / 0 missed),
+    //       14 bonus set (until 12-23a; bonus moves now live in the separate Bonus app). exercise = item / pose index.
     function lap(weight as Number, reps as Number, kind as Number) as Void {
         log(weight, reps, kind, 0, 0);
     }
@@ -677,7 +753,11 @@ class Workout {
                 Application.Storage.setValue(paceKey(), n * 60 / walkSec);
             }
         }
-        if (strengthDone) {
+        if (testMode && testBest > 0) {   // the test replaces the day's 3x5: new max, rotation moves on
+            Application.Storage.setValue("max" + day, testBest);
+            Application.Storage.setValue("maxd" + day, today);
+            Application.Storage.setValue("done", doneCount() + 1);
+        } else if (strengthDone) {
             var step = lift()[4] as Number;
             var lowest = lowestWork == 9999 ? plannedWork() : lowestWork;
             if (week == 4) { lowest = baseWeight(); }
@@ -692,6 +772,7 @@ class Workout {
 
     // A lift day with no main lift is named by what was done ("Knee night C", "Aux + Bands").
     function recapName() as String {
+        if (testMode) { return liftName() + " max test"; }
         if (mode != Program.MODE_LIFT || strengthStarted) { return modeName(); }
         var parts = [] as Array<String>;
         if (auxStep > 0 || auxDone) { parts.add("Aux"); }
@@ -716,6 +797,7 @@ class Workout {
             return Program.recapWalk(modeName(), walkSteps.toNumber(), walkSec, hr, day,
                 Steps.nextText(day, walkSpm(), vestMinutesNow()));
         }
+        if (testMode) { return Program.recapTest(liftName(), testBest, testOld, hr); }
         return Program.recapSets(recapName(), sec, hr, _setCount, _repTotal, _topLb,
             mode == Program.MODE_YOGA ? "poses" : "sets");
     }

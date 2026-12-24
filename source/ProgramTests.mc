@@ -498,3 +498,30 @@ function yogaRecapWithoutPoses(logger as Logger) as Boolean {
     var y = Program.recapSets("Yoga", 1200, 80, 0, 0, 0, "poses");
     return expect(y.equals("Yoga saved: 20m, HR 80."), "yoga recap: " + y, logger) == 0;
 }
+
+(:test)
+function maxTestLadder(logger as Logger) as Boolean {
+    var bad = 0;
+    var fs = Program.testWarmups(225);   // 45x5, 115x5, 160x3, 190x1
+    bad += expect(fs.size() == 4 && fs[1][0] == 115 && fs[2][0] == 160 && fs[3][0] == 190 && fs[3][1] == 1, "fs ladder", logger);
+    var pr = Program.testWarmups(135);   // 45x5, 70x5, 95x3, 115x1
+    bad += expect(pr.size() == 4 && pr[1][0] == 70 && pr[3][0] == 115, "press ladder", logger);
+    var dl = Program.testWarmups(315);   // 45, 160, 220, 270
+    bad += expect(dl[1][0] == 160 && dl[2][0] == 220 && dl[3][0] == 270, "dl ladder", logger);
+    return bad == 0;
+}
+
+(:test)
+function maxTestAttempts(logger as Logger) as Boolean {
+    var bad = 0;
+    bad += expect(Program.nextAttempt(225, true, 225, 10, 0) == 235, "make adds jump", logger);
+    bad += expect(Program.nextAttempt(245, false, 235, 10, 1) == 240, "miss -> halfway", logger);
+    bad += expect(Program.nextAttempt(240, true, 240, 10, 1) == 0, "make after miss ends", logger);
+    bad += expect(Program.nextAttempt(240, false, 235, 10, 2) == 0, "second miss ends", logger);
+    bad += expect(Program.nextAttempt(230, false, 225, 5, 1) == 0, "no room between", logger);
+    bad += expect(Program.nextAttempt(225, false, 0, 10, 1) == 215, "missed opener -> lighter", logger);
+    bad += expect(Program.testDue(100, -1) && Program.testDue(128, 100) && !Program.testDue(127, 100), "due", logger);
+    var r = Program.recapTest("Front Squat", 235, 225, 118);
+    bad += expect(r.equals("Front Squat max test saved: 235 lb (was 225, +10). HR 118."), "recap: " + r, logger);
+    return bad == 0;
+}
